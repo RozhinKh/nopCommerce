@@ -1,0 +1,69 @@
+@model PollModel
+@using Nop.Web.Models.Polls
+@using Newtonsoft.Json
+<div class="poll-block" id="poll-block-@Model.Id">
+    <div class="poll">
+        <div class="title">
+            <strong>@Model.Name</strong>
+        </div>
+        <ul class="poll-options">
+            @foreach (var item in Model.Answers)
+            {
+                <li>
+                    <input id="pollanswers-@(item.Id)" type="radio" name="pollanswers-@(Model.Id)" value="@item.Id" />
+                    <label for="pollanswers-@(item.Id)">@item.Name</label>
+                </li>
+            }
+        </ul>
+        <div class="poll-total-votes">
+            <span>@T("Polls.TotalVotes"):</span> <span class="poll-total-votes-value">@Model.TotalVotes</span>
+        </div>
+        <div class="buttons">
+            <input type="submit" id="vote-poll-@(Model.Id)" name="vote-poll" class="button-2 poll-vote-button" value="@T("Polls.Vote")" />
+        </div>
+        <div id="block-poll-vote-error-@(Model.Id)" style="display:none;" class="message-error"></div>
+        <div id="poll-voting-progress-@(Model.Id)" class="ajax-loading-block-window" style="display: none">
+            @T("Common.Wait...")
+        </div>
+    </div>
+    @if (!Model.AlreadyVoted)
+    {
+        <script type="text/javascript">
+            $(document).ready(function () {
+                $('#vote-poll-@(Model.Id)').click(function () {
+                var pollAnswerId = $("input:radio[name=pollanswers-@(Model.Id)]:checked").val();
+                if (typeof (pollAnswerId) == 'undefined') {
+                    alert(@Html.Raw(JsonConvert.SerializeObject(T("Polls.SelectAnswer").Text)));
+                }
+                else {
+                    var voteProgress = $("#poll-voting-progress-@(Model.Id)");
+                    voteProgress.show();
+                    $.ajax({
+                        cache: false,
+                        type: "POST",
+                        url: "@(Url.RouteUrl("PollVote"))",
+                        data: { "pollAnswerId": pollAnswerId },
+                        success: function (data) {
+                            voteProgress.hide();
+
+                            if (data.error) {
+                                $("#block-poll-vote-error-@(Model.Id)").html(data.error);
+                                $('#block-poll-vote-error-@(Model.Id)').fadeIn("slow").delay(2000).fadeOut("slow");
+                            }
+
+                            if (data.html) {
+                                $("#poll-block-@(Model.Id)").replaceWith(data.html);
+                            }
+                        },
+                        error: function (xhr, ajaxOptions, thrownError) {
+                            alert('Failed to vote.');
+                            voteProgress.hide();
+                        }
+                    });
+                }
+                return false;
+            });
+        });
+        </script>
+    }
+</div>

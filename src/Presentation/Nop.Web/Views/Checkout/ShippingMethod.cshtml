@@ -1,89 +1,73 @@
-﻿@model CheckoutShippingMethodModel
+@model CheckoutShippingMethodModel
+@using Nop.Web.Models.Checkout;
 @{
-    Layout = "_ColumnsOne";
+    Layout = "~/Views/Shared/_ColumnsOne.cshtml";
 
     //title
-    NopHtml.AddTitleParts(T("PageTitle.Checkout").Text);
+    Html.AddTitleParts(T("PageTitle.Checkout").Text);
     //page class
-    NopHtml.AppendPageCssClassParts("html-checkout-page");
-    NopHtml.AppendPageCssClassParts("html-shipping-method-page");
+    Html.AppendPageCssClassParts("html-checkout-page");
+    Html.AppendPageCssClassParts("html-shipping-method-page");
 }
 <div class="page checkout-page shipping-method-page">
-    @await Component.InvokeAsync(typeof(CheckoutProgressViewComponent), new { step = CheckoutProgressStep.Shipping })
+    @Html.Action("CheckoutProgress", "Checkout", new { step = CheckoutProgressStep.Shipping })
     <div class="page-title">
         <h1>@T("Checkout.SelectShippingMethod")</h1>
     </div>
     <div class="page-body checkout-data">
         <div class="section shipping-method">
-            <form asp-route="@NopRouteNames.Standard.CHECKOUT_SHIPPING_METHOD" method="post">
-                @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.CheckoutShippingMethodTop, additionalData = Model })
-
-                @if (Model.DisplayPickupInStore && Model.PickupPointsModel.AllowPickupInStore)
+            @using (Html.BeginRouteForm("CheckoutShippingMethod", FormMethod.Post))
+            {
+                @Html.Widget("checkout_shipping_method_top")
+                if (Model.Warnings.Count == 0)
                 {
-                    @await Html.PartialAsync("_PickupPoints", Model.PickupPointsModel)
-                }
-
-                @if (Model.PickupPointsModel == null || !Model.PickupPointsModel.PickupInStoreOnly)
-                {
-                    @if (!Model.Warnings.Any())
+                <ul class="method-list">
+                    @for (int i = 0; i < Model.ShippingMethods.Count; i++)
                     {
-                        <ul class="method-list">
-                            @for (var i = 0; i < Model.ShippingMethods.Count; i++)
-                            {
-                                var shippingMethod = Model.ShippingMethods[i];
-                                <li>
-                                    <div class="method-name">
-                                        <input id="shippingoption_@(i)" type="radio" name="shippingoption" value="@(shippingMethod.Name)___@(shippingMethod.ShippingRateComputationMethodSystemName)" checked="@shippingMethod.Selected" />
-                                        <label for="shippingoption_@(i)">@T("Checkout.SelectShippingMethod.MethodAndFee", shippingMethod.Name, shippingMethod.Fee)</label>
-                                    </div>
-                                    @if (!string.IsNullOrEmpty(shippingMethod.Description))
-                                    {
-                                        <div class="method-description">
-                                            @Html.Raw(shippingMethod.Description)
-                                        </div>
-                                    }
-                                    @if (shippingMethod.DesiredDeliveryDate?.Enabled ?? false)
-                                    {
-                                        <input type="hidden" name="ShippingMethods[@(i)].DesiredDeliveryDate.SelectedDate" id="deliverydate_@(i)" value="@shippingMethod.DesiredDeliveryDate?.SelectedDate" />
-                                    }
-                                </li>
-                            }
-                        </ul>
-                        if (Model.ShippingMethods.FirstOrDefault(m => m.DesiredDeliveryDate?.Enabled ?? false) != null)
-                        {
-                            @await Html.PartialAsync("_DesiredDeliveryDate", Model.ShippingMethods)
-                        }
-                        if (Model.NotifyCustomerAboutShippingFromMultipleLocations)
-                        {
-                            <div class="multiple-locations">
-                                @T("Checkout.ShippingMethod.ShippingFromMultipleLocations")
+                        var shippingMethod = Model.ShippingMethods[i];
+                        <li>
+                            <div class="method-name">
+                                <input id="shippingoption_@(i)" type="radio" name="shippingoption" value="@(shippingMethod.Name)___@(shippingMethod.ShippingRateComputationMethodSystemName)" checked="@shippingMethod.Selected" />
+                                <label for="shippingoption_@(i)">@T("Checkout.SelectShippingMethod.MethodAndFee", shippingMethod.Name, shippingMethod.Fee)</label>
                             </div>
-                        }
-                        <div class="buttons">
-                            <button type="submit" name="nextstep" class="button-1 shipping-method-next-step-button">@T("Checkout.NextButton")</button>
-                        </div>
+                            @if (!String.IsNullOrEmpty(shippingMethod.Description))
+                            {
+                                <div class="method-description">
+                                    @Html.Raw(Nop.Core.Html.HtmlHelper.FormatText(shippingMethod.Description, false, true, false, false, false, false))
+                                </div>
+                            }
+                        </li>
                     }
-                    else
-                    {
-                        <div class="message-error">
-                            <ul>
-                                @foreach (var warning in Model.Warnings)
-                                {
-                                    <li>@warning</li>
-                                }
-                            </ul>
-                        </div>
-                    }
+                </ul>
+                if (Model.NotifyCustomerAboutShippingFromMultipleLocations)
+                {
+                    <div class="multiple-locations">
+                        @T("Checkout.ShippingMethod.ShippingFromMultipleLocations")
+                    </div>
                 }
-
-                @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.CheckoutShippingMethodBottom, additionalData = Model })
-            </form>
+                <div class="buttons">
+                    <input type="submit" name="nextstep" value="@T("Checkout.NextButton")" class="button-1 shipping-method-next-step-button" />
+                </div>
+                }
+                else
+                {
+                <div class="message-error">
+                    <ul>
+                        @foreach (var warning in Model.Warnings)
+                        {
+                            <li>@warning</li>
+                        }
+                    </ul>
+                </div>
+                }
+                @Html.Widget("checkout_shipping_method_bottom")
+            }
         </div>
         <div class="section order-summary">
-            <h2 class="title">
-                @T("Checkout.OrderSummary")
-            </h2>
-            @await Component.InvokeAsync(typeof(OrderSummaryViewComponent))
+            <div class="title">
+                <strong>@T("Checkout.OrderSummary")</strong>
+            </div>
+            @Html.Action("OrderSummary", "ShoppingCart")
         </div>
     </div>
 </div>

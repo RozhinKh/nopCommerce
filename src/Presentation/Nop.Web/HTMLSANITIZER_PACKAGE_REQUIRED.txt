@@ -1,0 +1,47 @@
+REQUIRED NuGet PACKAGE INSTALLATION
+====================================
+
+The XSS prevention implementation requires the HtmlSanitizer NuGet package.
+
+PACKAGE DETAILS:
+- Package Name: HtmlSanitizer
+- Version: 4.0.217 (compatible with .NET Framework 4.5.1)
+- NuGet Package URL: https://www.nuget.org/packages/HtmlSanitizer/4.0.217
+
+INSTALLATION STEPS:
+===================
+
+Option 1: Using NuGet Package Manager Console
+----------------------------------------------
+Run the following command in the Package Manager Console:
+    Install-Package HtmlSanitizer -Version 4.0.217 -ProjectName Nop.Web
+
+Option 2: Manual packages.config Edit
+--------------------------------------
+Add the following line to src/Presentation/Nop.Web/packages.config (alphabetically after FluentValidation.MVC5):
+    <package id="HtmlSanitizer" version="4.0.217" targetFramework="net451" />
+
+Option 3: Manual .csproj Edit
+------------------------------
+Add the following reference to src/Presentation/Nop.Web/Nop.Web.csproj in the <ItemGroup> with other references (after FluentValidation.Mvc):
+    <Reference Include="HtmlSanitizer, Version=4.0.0.0, Culture=neutral, PublicKeyToken=61c49a1a9e79cc28, processorArchitecture=MSIL">
+      <HintPath>..\..\packages\HtmlSanitizer.4.0.217\lib\net45\HtmlSanitizer.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+
+VERIFICATION:
+=============
+After installing the package, build the solution to ensure all references are resolved correctly.
+The HtmlSanitizationExtensions.cs file uses the Ganss.XSS namespace from this package.
+
+FILES AFFECTED BY THIS IMPLEMENTATION:
+=======================================
+- src/Presentation/Nop.Web/Extensions/HtmlSanitizationExtensions.cs (NEW)
+- src/Presentation/Nop.Web/Models/News/NewsItemModel.cs (MODIFIED - Added SanitizedShort property)
+- src/Presentation/Nop.Web/Models/Topics/TopicModel.cs (MODIFIED - Added SanitizedBody property)
+- src/Presentation/Nop.Web/Factories/NewsModelFactory.cs (MODIFIED - Populates SanitizedShort)
+- src/Presentation/Nop.Web/Factories/TopicModelFactory.cs (MODIFIED - Populates SanitizedBody)
+- src/Presentation/Nop.Web/Views/News/List.cshtml (MODIFIED - Uses SanitizedShort)
+- src/Presentation/Nop.Web/Views/News/HomePageNews.cshtml (MODIFIED - Uses SanitizedShort)
+- src/Presentation/Nop.Web/Views/Topic/TopicDetails.cshtml (MODIFIED - Uses SanitizedBody)
+- src/Presentation/Nop.Web/Views/Topic/TopicBlock.cshtml (MODIFIED - Uses SanitizedBody)

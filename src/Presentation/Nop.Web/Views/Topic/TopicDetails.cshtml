@@ -1,56 +1,52 @@
-﻿@model TopicModel
-
+@model TopicModel
 @using Nop.Core.Domain.Seo
-@using Nop.Core.Domain.Topics
-@using Nop.Services.Helpers
-
-@inject IWebHelper webHelper
-@inject SeoSettings seoSettings
-
+@using Nop.Core.Infrastructure
+@using Nop.Web.Models.Topics;
 @{
-    var isPopup = ViewBag.IsPopup ?? false;
-
-    if (!isPopup)
+    var isPopup = ViewBag.IsPopup;
+    if (isPopup == null || isPopup == false)
     {
-        Layout = "_ColumnsOne";
+        Layout = "~/Views/Shared/_ColumnsOne.cshtml";
     }
 
     if (!Model.IsPasswordProtected)
     {
         //title
-        NopHtml.AddTitleParts(!string.IsNullOrEmpty(Model.MetaTitle) ? Model.MetaTitle : Model.Title);
+        Html.AddTitleParts(!String.IsNullOrEmpty(Model.MetaTitle) ? Model.MetaTitle : Model.Title);
         //meta
-        NopHtml.AddMetaDescriptionParts(Model.MetaDescription);
-        NopHtml.AddMetaKeywordParts(Model.MetaKeywords);
+        Html.AddMetaDescriptionParts(Model.MetaDescription);
+        Html.AddMetaKeywordParts(Model.MetaKeywords);
     }
 
-    if (seoSettings.CanonicalUrlsEnabled)
+    var canonicalUrlsEnabled = EngineContext.Current.Resolve<SeoSettings>().CanonicalUrlsEnabled;
+    if (canonicalUrlsEnabled)
     {
-        var topicUrl = (await NopUrl.RouteGenericUrlAsync<Topic>(new { SeName = Model.SeName }, webHelper.GetCurrentRequestProtocol())).ToLowerInvariant();
-        NopHtml.AddCanonicalUrlParts(topicUrl, seoSettings.QueryStringInCanonicalUrlsEnabled);
+        var topicUrl = Url.RouteUrl("Topic", new { SeName = Model.SeName }, this.Request.Url.Scheme);
+        Html.AddCanonicalUrlParts(topicUrl);
     }
 
     //page class
-    NopHtml.AppendPageCssClassParts("html-topic-page");
+    Html.AppendPageCssClassParts("html-topic-page");
 }
 @if (Model.IsPasswordProtected)
 {
-    <script asp-location="Footer">
-        $(function() {
-            $('#button-password').on('click', function () {
+    <script type="text/javascript">
+        $(document).ready(function () {
+            $('#button-password').click(function () {
                 var postData = {
-                    id: $("#topic-@Model.Id").val(),
+                    id: $("#@Html.FieldIdFor(model => model.Id)").val(),
                     password: $('#password').val()
                 };
                 addAntiForgeryToken(postData);
 
+
                 $.ajax({
                     cache: false,
-                    type: "POST",
-                    url: "@Url.RouteUrl(NopRouteNames.Ajax.TOPIC_AUTHENTICATE)",
+                    type: 'POST',
+                    url: '@Url.RouteUrl("TopicAuthenticate")',
                     data: postData,
-                    dataType: "json",
-                    success: function (data, textStatus, jqXHR) {
+                    dataType: 'json',
+                    success: function (data) {
                         if (data.Authenticated) {
                             $('#ph-topic #ph-title h1').html(data.Title);
                             if ($('#ph-topic #ph-title h1').text().length == 0) {
@@ -72,32 +68,32 @@
             });
         });
 
-        $(function() {
+        $(document).ready(function () {
             $('#ph-topic').hide();
             $('#ph-password #password').select().focus();
         });
     </script>
     <div class="topic-password" id="ph-password">
-        <form asp-route="@NopRouteNames.Ajax.TOPIC_AUTHENTICATE" method="post" autocomplete="off">
-            <input asp-for="Id" id="topic-@Model.Id" type="hidden" />
-            <label for="password" class="enter-password-title">
+        @using (Html.BeginRouteForm("TopicAuthenticate"))
+        {
+            @Html.AntiForgeryToken()
+            @Html.HiddenFor(model => model.Id)
+            <div class="enter-password-title">
                 @T("Topic.EnterPassword")
-            </label>
+            </div>
             <div class="enter-password-form">
-                <input name="password" id="password" type="password" />
-                <button type="submit" id="button-password" class="button-1 topic-password-button">@T("Topic.Button")</button>
+                @Html.Password("password")
+                <input type="submit" id="button-password" value="@T("Topic.Button")" class="button-1 topic-password-button" />
             </div>
             <div class="password-error" id="password-error" style="display: none;"></div>
-        </form>
+        }
     </div>
 }
 <div class="page topic-page" id="ph-topic">
-    @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.CustomerTopicDetailsTop, additionalData = Model })
     <div class="page-title" id="ph-title">
         <h1>@Model.Title</h1>
     </div>
     <div class="page-body">
-        @Html.Raw(Model.Body)
+        @Html.Raw(Model.SanitizedBody)
     </div>
-    @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.CustomerTopicDetailsBottom, additionalData = Model })
 </div>

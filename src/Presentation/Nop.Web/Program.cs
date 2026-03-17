@@ -1,52 +1,121 @@
-﻿using Autofac.Extensions.DependencyInjection;
-using Nop.Core.Configuration;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Mvc.Razor;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Nop.Core.Data;
 using Nop.Core.Infrastructure;
-using Nop.Web.Framework.Infrastructure.Extensions;
+using Nop.Services.Tasks;
+using Nop.Web.Framework.Themes;
 
-namespace Nop.Web;
-
-public partial class Program
+namespace Nop.Web
 {
-    public static async Task Main(string[] args)
+    public class Program
     {
-        var builder = WebApplication.CreateBuilder(args);
-
-        builder.Configuration.AddJsonFile(NopConfigurationDefaults.AppSettingsFilePath, true, true);
-        if (!string.IsNullOrEmpty(builder.Environment?.EnvironmentName))
+        public static void Main(string[] args)
         {
-            var path = string.Format(NopConfigurationDefaults.AppSettingsEnvironmentFilePath, builder.Environment.EnvironmentName);
-            builder.Configuration.AddJsonFile(path, true, true);
-        }
-        builder.Configuration.AddEnvironmentVariables();
+            // Create the web application builder
+            var builder = WebApplication.CreateBuilder(args);
 
-        //load application settings
-        builder.Services.ConfigureApplicationSettings(builder);
-
-        var appSettings = Singleton<AppSettings>.Instance;
-        var useAutofac = appSettings.Get<CommonConfig>().UseAutofac;
-
-        if (useAutofac)
-            builder.Host.UseServiceProviderFactory(new AutofacServiceProviderFactory());
-        else
-        {
-            builder.Host.UseDefaultServiceProvider(options =>
+            // Configure Kestrel web server options
+            builder.WebHost.ConfigureKestrel((context, serverOptions) =>
             {
-                //we don't validate the scopes, since at the app start and the initial configuration we need 
-                //to resolve some services (registered as "scoped") through the root container
-                options.ValidateScopes = false;
-                options.ValidateOnBuild = true;
+                // Configure request limits
+                serverOptions.Limits.MaxRequestBodySize = 31457280; // 30 MB for file uploads
+                serverOptions.Limits.RequestHeadersTimeout = TimeSpan.FromMinutes(1);
+                serverOptions.Limits.KeepAliveTimeout = TimeSpan.FromMinutes(2);
+                
+                // Enable HTTP/1.1 and HTTP/2 protocols
+                serverOptions.ConfigureEndpointDefaults(listenOptions =>
+                {
+                    listenOptions.Protocols = HttpProtocols.Http1AndHttp2;
+                });
             });
+
+            // Add IIS Integration for Windows hosting compatibility
+            builder.WebHost.UseIISIntegration();
+
+            // Configure logging providers
+            builder.Logging.ClearProviders();
+            builder.Logging.AddConsole();
+            builder.Logging.AddDebug();
+            builder.Logging.AddEventSourceLogger();
+
+            // Initialize nopCommerce engine context
+            // This must happen before building the app to ensure plugin discovery,
+            // dependency registration, and service configuration are properly set up
+            EngineContext.Initialize(false);
+
+            // Add services to the container
+            // Note: MVC services and other infrastructure will be added in subsequent tasks
+            builder.Services.AddControllersWithViews();
+
+            // Configure Razor view engine with theme support and custom view locations
+            // The ThemeViewLocationExpander enables multi-theme capability by injecting
+            // theme-specific view paths before default locations, allowing per-store or
+            // per-user theme selection while maintaining fallback to default views
+            builder.Services.Configure<RazorViewEngineOptions>(options =>
+            {
+                // Add custom view location expander for theme support
+                options.ViewLocationExpanders.Add(new ThemeViewLocationExpander());
+
+                // Add custom view locations for Admin area
+                // nopCommerce uses /Administration/ directory instead of /Areas/Admin/
+                // These paths are checked in addition to the standard area paths
+                options.AreaViewLocationFormats.Insert(0, "/Administration/Views/{1}/{0}.cshtml");
+                options.AreaViewLocationFormats.Insert(1, "/Administration/Views/Shared/{0}.cshtml");
+            });
+
+            // Configure form options for multipart body length limit (for file uploads)
+            builder.Services.Configure<FormOptions>(options =>
+            {
+                options.MultipartBodyLengthLimit = 31457280; // 30 MB
+            });
+
+            // Build the application
+            var app = builder.Build();
+
+            // Initialize scheduled tasks if database is installed
+            // This is done after app is built to ensure all services are available
+            bool databaseInstalled = DataSettingsHelper.DatabaseIsInstalled();
+            if (databaseInstalled)
+            {
+                TaskManager.Instance.Initialize();
+                TaskManager.Instance.Start();
+            }
+
+            // Configure the HTTP request pipeline
+            if (app.Environment.IsDevelopment())
+            {
+                app.UseDeveloperExceptionPage();
+            }
+            else
+            {
+                app.UseExceptionHandler("/Home/Error");
+                // Use HTTP Strict Transport Security Protocol (HSTS) in production
+                app.UseHsts();
+                // Enable HTTPS redirection in production
+                app.UseHttpsRedirection();
+            }
+
+            // Enable static files middleware
+            app.UseStaticFiles();
+
+            // Enable routing
+            app.UseRouting();
+
+            // Enable authorization (placeholder for future authentication/authorization setup)
+            app.UseAuthorization();
+
+            // Map default controller route
+            app.MapControllerRoute(
+                name: "default",
+                pattern: "{controller=Home}/{action=Index}/{id?}");
+
+            // Start the web server
+            app.Run();
         }
-
-        //add services to the application and configure service provider
-        builder.Services.ConfigureApplicationServices(builder);
-
-        var app = builder.Build();
-
-        //configure the application HTTP request pipeline
-        app.ConfigureRequestPipeline();
-        await app.PublishAppStartedEventAsync();
-
-        await app.RunAsync();
     }
 }

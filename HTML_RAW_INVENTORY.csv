@@ -1,0 +1,78 @@
+ID,File Path,Line,Rendered Value,Category,Legitimate HTML,Exposure,Priority,Remediation Action,Status,Notes
+1.1,src/Presentation/Nop.Web/Views/News/List.cshtml,27,item.Short,News Content,YES,Public,HIGH,Server-side HTML sanitization,Pending,Rich text editor content
+1.2,src/Presentation/Nop.Web/Views/News/HomePageNews.cshtml,18,item.Short,News Content,YES,Public,HIGH,Server-side HTML sanitization,Pending,Rich text editor content
+1.3,src/Presentation/Nop.Web/Views/News/NewsItem.cshtml,24,Model.Full,News Content,YES,Public,HIGH,Server-side HTML sanitization,Pending,Rich text editor content
+1.4,src/Presentation/Nop.Web/Views/News/NewsItem.cshtml,122,FormatText(comment.CommentText),News Content,PARTIAL,Public,HIGH,Review FormatText() implementation,Pending,User-generated comments
+2.1,src/Presentation/Nop.Web/Views/Blog/BlogPost.cshtml,32,Model.Body,Blog Content,YES,Public,HIGH,Server-side HTML sanitization,Pending,Rich text editor content
+2.2,src/Presentation/Nop.Web/Views/Blog/List.cshtml,52,item.BodyOverview / item.Body,Blog Content,YES,Public,HIGH,Server-side HTML sanitization,Pending,Rich text editor content
+2.3,src/Presentation/Nop.Web/Views/Blog/BlogPost.cshtml,140,FormatText(comment.CommentText),Blog Content,PARTIAL,Public,HIGH,Review FormatText() implementation,Pending,User-generated comments
+2.4,src/Presentation/Nop.Web/Views/Blog/BlogPost.cshtml,87,Html.GenerateCaptcha(),Utility,YES,Public,LOW,No action needed,Complete,Trusted helper
+3.1,src/Presentation/Nop.Web/Views/Shared/_ProductBox.cshtml,56,Model.ShortDescription,Product Content,YES,Public,HIGH,Server-side HTML sanitization,Pending,Rich text editor content
+3.2,src/Presentation/Nop.Web/Views/Product/ProductTemplate.Simple.cshtml,74,Model.ShortDescription,Product Content,YES,Public,HIGH,Server-side HTML sanitization,Pending,Rich text editor content
+3.3,src/Presentation/Nop.Web/Views/Product/ProductTemplate.Simple.cshtml,138,Model.FullDescription,Product Content,YES,Public,HIGH,Server-side HTML sanitization,Pending,Rich text editor content
+3.4,src/Presentation/Nop.Web/Views/Product/_ProductAttributes.cshtml,26,attribute.Description,Product Content,YES,Public,MEDIUM,Server-side HTML sanitization,Pending,Attribute descriptions
+3.5,src/Presentation/Nop.Web/Views/Product/_ProductAttributes.cshtml,208,allowedFileExtensions,JavaScript Config,N/A,Public,MEDIUM,Use JSON serialization,Pending,Manual JS array construction
+3.6,src/Presentation/Nop.Web/Views/Product/_ProductAttributes.cshtml,"35,74,106",Conditional attributes,HTML Attributes,N/A,Public,LOW,Remove Html.Raw() - use Razor,Pending,ASP.NET Core handles natively
+3.7,src/Presentation/Nop.Web/Views/Product/_ProductSpecifications.cshtml,"26,31",item.ValueRaw,Product Specs,INVESTIGATE,Public,MEDIUM,Investigate data source,Pending,May be plain text
+3.8,src/Presentation/Nop.Web/Views/Product/CompareProducts.cshtml,"91,111,116",ShortDescription / ValueRaw,Product Content,YES/MAYBE,Public,MEDIUM,Sanitize / Investigate,Pending,Comparison table
+3.9,src/Presentation/Nop.Web/Views/Product/_ProductAttributes.cshtml,"409,461",URL / attributeChangeScripts,JavaScript,N/A,Public,MEDIUM,Remove Html.Raw() / Review scripts,Pending,Dynamic script injection risk
+4.1,src/Presentation/Nop.Web/Views/Topic/TopicDetails.cshtml,97,Model.Body,Topic/CMS,YES,Public,HIGH,Server-side HTML sanitization,Pending,CMS content
+4.2,src/Presentation/Nop.Web/Views/Topic/TopicBlock.cshtml,66,Model.Body,Topic/CMS,YES,Public,MEDIUM,Server-side HTML sanitization,Pending,Widget rendering
+4.3,src/Presentation/Nop.Web/Views/Topic/TopicBlock.cshtml,80,Model.Body,Topic/CMS,YES,Public,MEDIUM,Server-side HTML sanitization,Pending,Mobile widget
+5.1,src/Presentation/Nop.Web/Views/Catalog/CategoryTemplate.ProductsInGridOrLines.cshtml,67,Model.Description,Catalog,YES,Public,MEDIUM,Server-side HTML sanitization,Pending,Category description
+5.2,src/Presentation/Nop.Web/Views/Catalog/ManufacturerTemplate.ProductsInGridOrLines.cshtml,33,Model.Description,Catalog,YES,Public,MEDIUM,Server-side HTML sanitization,Pending,Manufacturer description
+5.3,src/Presentation/Nop.Web/Views/Catalog/Vendor.cshtml,33,Model.Description,Catalog,YES,Public,MEDIUM,Server-side HTML sanitization,Pending,Vendor description
+6.1,src/Presentation/Nop.Web/Views/Order/Details.cshtml,142,BillingAddress.FormattedCustomAddressAttributes,Address Attributes,INVESTIGATE,Customer,HIGH,Investigate formatting logic,Pending,Custom address fields
+6.2,src/Presentation/Nop.Web/Views/Order/Details.cshtml,283,ShippingAddress.FormattedCustomAddressAttributes,Address Attributes,INVESTIGATE,Customer,HIGH,Investigate formatting logic,Pending,Custom address fields
+6.3,src/Presentation/Nop.Web/Views/Order/Details.cshtml,457,item.Note,Order Notes,INVESTIGATE,Customer,HIGH,Investigate if plain text only,Pending,Admin-entered notes
+6.4,src/Presentation/Nop.Web/Views/Order/Details.cshtml,534,item.AttributeInfo,Order Attributes,INVESTIGATE,Customer,HIGH,Investigate formatting logic,Pending,Product attributes
+6.5,src/Presentation/Nop.Web/Views/Order/Details.cshtml,540,item.RentalInfo,Order Attributes,INVESTIGATE,Customer,HIGH,Investigate formatting logic,Pending,Rental information
+6.6,src/Presentation/Nop.Web/Views/Order/Details.cshtml,589,Model.CheckoutAttributeInfo,Order Attributes,INVESTIGATE,Customer,HIGH,Investigate formatting logic,Pending,Checkout attributes
+6.7,src/Presentation/Nop.Web/Views/ShoppingCart/OrderSummary.cshtml,119,item.AttributeInfo,Cart Attributes,INVESTIGATE,Customer,HIGH,Investigate formatting logic,Pending,Product attributes
+6.8,src/Presentation/Nop.Web/Views/ShoppingCart/OrderSummary.cshtml,125,item.RecurringInfo,Cart Attributes,INVESTIGATE,Customer,HIGH,Investigate formatting logic,Pending,Recurring info
+6.9,src/Presentation/Nop.Web/Views/ShoppingCart/OrderSummary.cshtml,131,item.RentalInfo,Cart Attributes,INVESTIGATE,Customer,HIGH,Investigate formatting logic,Pending,Rental info
+6.10,src/Presentation/Nop.Web/Views/ShoppingCart/OrderSummary.cshtml,227,Model.CheckoutAttributeInfo,Cart Attributes,INVESTIGATE,Customer,HIGH,Investigate formatting logic,Pending,Checkout attributes
+6.11,src/Presentation/Nop.Web/Views/ShoppingCart/Wishlist.cshtml,146,item.AttributeInfo,Cart Attributes,INVESTIGATE,Customer,MEDIUM,Investigate formatting logic,Pending,Product attributes
+6.12,src/Presentation/Nop.Web/Views/ShoppingCart/Wishlist.cshtml,152,item.RecurringInfo,Cart Attributes,INVESTIGATE,Customer,MEDIUM,Investigate formatting logic,Pending,Recurring info
+6.13,src/Presentation/Nop.Web/Views/ShoppingCart/Wishlist.cshtml,158,item.RentalInfo,Cart Attributes,INVESTIGATE,Customer,MEDIUM,Investigate formatting logic,Pending,Rental info
+6.14,src/Presentation/Nop.Web/Views/ShoppingCart/_OrderReviewData.cshtml,80,BillingAddress.FormattedCustomAddressAttributes,Address Attributes,INVESTIGATE,Customer,HIGH,Investigate formatting logic,Pending,Checkout review
+6.15,src/Presentation/Nop.Web/Views/ShoppingCart/_OrderReviewData.cshtml,197,ShippingAddress.FormattedCustomAddressAttributes,Address Attributes,INVESTIGATE,Customer,HIGH,Investigate formatting logic,Pending,Checkout review
+7.1,src/Presentation/Nop.Web/Views/Customer/Addresses.cshtml,113,address.FormattedCustomAddressAttributes,Address Attributes,INVESTIGATE,Customer,MEDIUM,Investigate formatting logic,Pending,Address book
+7.2,src/Presentation/Nop.Web/Views/Checkout/ShippingAddress.cshtml,292,item.FormattedCustomAddressAttributes,Address Attributes,INVESTIGATE,Customer,HIGH,Investigate formatting logic,Pending,Checkout shipping
+7.3,src/Presentation/Nop.Web/Views/ShoppingCart/FlyoutShoppingCart.cshtml,37,item.AttributeInfo,Cart Attributes,INVESTIGATE,Public,HIGH,Investigate formatting logic,Pending,Mini cart flyout
+8.1,src/Presentation/Nop.Web/Views/Checkout/ShippingMethod.cshtml,36,shippingMethod.Description,Shipping,MAYBE,Customer,LOW,Investigate if HTML needed,Pending,Admin-configured
+8.2,src/Presentation/Nop.Web/Views/Checkout/OpcShippingMethods.cshtml,20,shippingMethod.Description,Shipping,MAYBE,Customer,LOW,Investigate if HTML needed,Pending,One-page checkout
+8.3,src/Presentation/Nop.Web/Views/ShoppingCart/_EstimateShippingResult.cshtml,13,shippingOption.Description,Shipping,MAYBE,Customer,LOW,Investigate if HTML needed,Pending,Shipping estimate
+9.1,src/Presentation/Nop.Web/Views/Shared/_Notifications.cshtml,41,successMessages (JS array),JavaScript,N/A,All Pages,CRITICAL,Use JSON serialization,Pending,Replace with @Json.Serialize()
+9.2,src/Presentation/Nop.Web/Views/Shared/_Notifications.cshtml,50,errorMessages (JS array),JavaScript,N/A,All Pages,CRITICAL,Use JSON serialization,Pending,Replace with @Json.Serialize()
+9.3,src/Presentation/Nop.Web/Views/Shared/_Notifications.cshtml,59,warningMessages (JS array),JavaScript,N/A,All Pages,CRITICAL,Use JSON serialization,Pending,Replace with @Json.Serialize()
+9.4,src/Presentation/Nop.Web/Views/Common/HeaderLinks.cshtml,50,JavaScriptStringEncode(AlertMessage),JavaScript,N/A,All Pages,MEDIUM,Use JSON serialization,Pending,Already encoded - modernize
+9.5,src/Presentation/Nop.Web/Views/Catalog/SearchBox.cshtml,13,JavaScriptStringEncode(resource),JavaScript,N/A,Public,LOW,Use JSON serialization,Pending,Localized resource
+9.6,src/Presentation/Nop.Web/Views/Customer/Register.cshtml,370,JavaScriptStringEncode(resource),JavaScript,N/A,Public,LOW,Use JSON serialization,Pending,Localized resource
+9.7,src/Presentation/Nop.Web/Views/PrivateMessages/Index.cshtml,22,selectSentTab,JavaScript,N/A,Authenticated,MEDIUM,Investigate construction,Pending,Dynamic JS injection risk
+9.8,src/Presentation/Nop.Web/Views/ShoppingCart/FlyoutShoppingCart.cshtml,12,string.Format with HTML,Simple Text,YES,Public,LOW,Refactor to Razor syntax,Pending,Safe but poor practice
+10.1,src/Presentation/Nop.Web/Views/Checkout/CheckoutProgress.cshtml,"7,9,10,12,13",Conditional href/class,HTML Attributes,N/A,Customer,LOW,Remove Html.Raw(),Pending,ASP.NET Core native
+11.1,src/Presentation/Nop.Web/Views/News/NewsItem.cshtml,66,Html.GenerateCaptcha(),Utility,YES,Public,LOW,No action needed,Complete,Trusted helper
+11.2,src/Presentation/Nop.Web/Views/Customer/Login.cshtml,101,Html.GenerateCaptcha(),Utility,YES,Public,LOW,No action needed,Complete,Trusted helper
+11.3,src/Presentation/Nop.Web/Views/Customer/Register.cshtml,350,Html.GenerateCaptcha(),Utility,YES,Public,LOW,No action needed,Complete,Trusted helper
+11.4,src/Presentation/Nop.Web/Views/Common/ContactUs.cshtml,66,Html.GenerateCaptcha(),Utility,YES,Public,LOW,No action needed,Complete,Trusted helper
+11.5,src/Presentation/Nop.Web/Views/Common/ContactVendor.cshtml,65,Html.GenerateCaptcha(),Utility,YES,Public,LOW,No action needed,Complete,Trusted helper
+11.6,src/Presentation/Nop.Web/Views/ShoppingCart/EmailWishlist.cshtml,52,Html.GenerateCaptcha(),Utility,YES,Customer,LOW,No action needed,Complete,Trusted helper
+11.7,src/Presentation/Nop.Web/Views/Customer/Register.cshtml,355,Html.GenerateHoneypotInput(),Utility,YES,Public,LOW,No action needed,Complete,Trusted helper
+12.1,src/Presentation/Nop.Web/Administration/Views/EmailAccount/List.cshtml,36,Url.Action(),Admin URL,N/A,Admin,LOW,Remove Html.Raw(),Pending,Unnecessary wrapper
+12.2,src/Presentation/Nop.Web/Administration/Views/ReturnRequest/List.cshtml,92,Url.Action(),Admin URL,N/A,Admin,LOW,Remove Html.Raw(),Pending,Unnecessary wrapper
+12.3,src/Presentation/Nop.Web/Administration/Views/AddressAttribute/ListBlock.cshtml,18,Url.Action(),Admin URL,N/A,Admin,LOW,Remove Html.Raw(),Pending,Unnecessary wrapper
+12.4,src/Presentation/Nop.Web/Administration/Views/AddressAttribute/_CreateOrUpdate.cshtml,"130,136",Url.Action(),Admin URL,N/A,Admin,LOW,Remove Html.Raw(),Pending,Unnecessary wrapper
+12.5,src/Presentation/Nop.Web/Administration/Views/News/List.cshtml,66,Url.Action(),Admin URL,N/A,Admin,LOW,Remove Html.Raw(),Pending,Unnecessary wrapper
+12.6,src/Presentation/Nop.Web/Administration/Views/News/Comments.cshtml,"104,110",Url.Action(),Admin URL,N/A,Admin,LOW,Remove Html.Raw(),Pending,Unnecessary wrapper
+12.7,src/Presentation/Nop.Web/Administration/Views/Widget/List.cshtml,"32,38",Url.Action(),Admin URL,N/A,Admin,LOW,Remove Html.Raw(),Pending,Unnecessary wrapper
+13.1,src/Presentation/Nop.Web/Views/PrivateMessages/ViewPM.cshtml,33,Model.Message,Private Message,INVESTIGATE,Authenticated,HIGH,Sanitize or plain text only,Pending,User-to-user messaging - HIGH RISK
+14.1,src/Presentation/Nop.Web/Views/ReturnRequest/ReturnRequest.cshtml,13,string.Format with HTML,Simple Text,YES,Customer,LOW,Refactor to Razor syntax,Pending,Safe constructed HTML
+14.2,src/Presentation/Nop.Web/Views/ReturnRequest/ReturnRequest.cshtml,60,item.AttributeInfo,Attributes,INVESTIGATE,Customer,MEDIUM,Investigate formatting logic,Pending,Return item attributes
+14.3,src/Presentation/Nop.Web/Views/ReturnRequest/ReturnRequest.cshtml,167,allowedFileExtensions,JavaScript Config,N/A,Customer,MEDIUM,Use JSON serialization,Pending,File upload config
+14.4,src/Presentation/Nop.Web/Views/ReturnRequest/CustomerReturnRequests.cshtml,61,FormatText(item.Comments),User Content,PARTIAL,Customer,HIGH,Review FormatText(),Pending,User return comments
+14.5,src/Presentation/Nop.Web/Views/Order/ShipmentDetails.cshtml,"184,190",item.AttributeInfo / RentalInfo,Attributes,INVESTIGATE,Customer,MEDIUM,Investigate formatting logic,Pending,Shipment details
+15.1,src/Presentation/Nop.Web/Views/Customer/UserAgreement.cshtml,32,Model.UserAgreementText,Legal/CMS,YES,Public,MEDIUM,Server-side HTML sanitization,Pending,Terms of service
+15.2,src/Presentation/Nop.Web/Views/Customer/DownloadableProducts.cshtml,63,item.ProductAttributes,Attributes,INVESTIGATE,Customer,MEDIUM,Investigate formatting logic,Pending,Digital downloads
+16.1,src/Presentation/Nop.Web/Views/Catalog/_FilterPriceBox.cshtml,21,rangeText,Simple Text,MAYBE,Public,LOW,Investigate construction,Pending,Price range filter
+16.2,src/Presentation/Nop.Web/Administration/Views/Home/NopCommerceNews.cshtml,52,item.Summary (RSS),External Content,YES,Admin,MEDIUM,Sanitize external content,Pending,External RSS feed

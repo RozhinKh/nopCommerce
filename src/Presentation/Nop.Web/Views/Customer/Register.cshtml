@@ -1,462 +1,398 @@
-﻿@model RegisterModel
-
+@model RegisterModel
+@using Nop.Web.Models.Customer;
+@using Newtonsoft.Json
 @{
-    Layout = "_ColumnsOne";
+    Layout = "~/Views/Shared/_ColumnsOne.cshtml";
 
     //title
-    NopHtml.AddTitleParts(T("PageTitle.Register").Text);
+    Html.AddTitleParts(T("PageTitle.Register").Text);
     //page class
-    NopHtml.AppendPageCssClassParts("html-registration-page");
+    Html.AppendPageCssClassParts("html-registration-page");
 }
-
-<div class="page registration-page">
-    <div class="page-title">
-        <h1>@T("Account.Register")</h1>
-    </div>
-    <div class="page-body">
-        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.RegisterTop, additionalData = Model })
-        <form asp-route="@NopRouteNames.Standard.REGISTER" asp-route-returnurl="@Context.Request.Query["ReturnUrl"]" method="post" autocomplete="off">
-            <div asp-validation-summary="ModelOnly" class="message-error"></div>
-            <section class="fieldset">
-                <h2 class="title">
-                    @T("Account.YourPersonalDetails")
-                </h2>
+@if (Model.CountryEnabled && Model.StateProvinceEnabled)
+{
+    <script type="text/javascript">
+        $(document).ready(function () {
+            $("#@Html.FieldIdFor(model => model.CountryId)").change(function () {
+                var selectedItem = $(this).val();
+                var ddlStates = $("#@Html.FieldIdFor(model => model.StateProvinceId)");
+                var statesProgress = $("#states-loading-progress");
+                statesProgress.show();
+                $.ajax({
+                    cache: false,
+                    type: "GET",
+                    url: "@(Url.RouteUrl("GetStatesByCountryId"))",
+                    data: { "countryId": selectedItem, "addSelectStateItem": "true" },
+                    success: function (data) {
+                        ddlStates.html('');
+                        $.each(data, function (id, option) {
+                            ddlStates.append($('<option></option>').val(option.id).html(option.name));
+                        });
+                        statesProgress.hide();
+                    },
+                    error: function (xhr, ajaxOptions, thrownError) {
+                        alert('Failed to retrieve states.');
+                        statesProgress.hide();
+                    }
+                });
+            });
+        });
+    </script>
+}
+@using (Html.BeginForm())
+{
+    @Html.AntiForgeryToken()
+    <div class="page registration-page">
+        <div class="page-title">
+            <h1>@T("Account.Register")</h1>
+        </div>
+        <div class="page-body">
+            @{
+                var validationSummary = Html.ValidationSummary(true);
+            }
+            @if (!MvcHtmlString.IsNullOrEmpty(validationSummary))
+            {
+                <div class="message-error">@validationSummary</div>
+            }
+            @Html.Partial("_ExternalAuthentication.AssociateMessage")
+            <div class="fieldset">
+                <div class="title">
+                    <strong>@T("Account.YourPersonalDetails")</strong>
+                </div>
                 <div class="form-fields">
                     @if (Model.GenderEnabled)
                     {
                         <div class="inputs">
-                            <label for="gender">@T("Account.Fields.Gender"):</label>
-                            <div id="gender" class="gender">
+                            <label>@T("Account.Fields.Gender"):</label>
+                            <div class="gender">
                                 <span class="male">
-                                    <input type="radio" asp-for="Gender" value="M" checked="@(Model.Gender == "M")" id="gender-male" />
+                                    @Html.RadioButton("Gender", "M", (Model.Gender == "M"), new { id = "gender-male" })
                                     <label class="forcheckbox" for="gender-male">@T("Account.Fields.Gender.Male")</label>
                                 </span>
                                 <span class="female">
-                                    <input type="radio" asp-for="Gender" value="F" checked="@(Model.Gender == "F")" id="gender-female" />
+                                    @Html.RadioButton("Gender", "F", (Model.Gender == "F"), new { id = "gender-female" })
                                     <label class="forcheckbox" for="gender-female">@T("Account.Fields.Gender.Female")</label>
                                 </span>
-                                @if (Model.NeutralGenderEnabled)
-                                {
-                                    <span class="Neutral">
-                                        <input type="radio" asp-for="Gender" value="N" checked="@(Model.Gender == "N")" id="gender-neutral" />
-                                        <label class="forcheckbox" for="gender-neutral">@T("Account.Fields.Gender.Neutral")</label>
-                                    </span>
-                                }
                             </div>
                         </div>
                     }
-                    @if (Model.FirstNameEnabled)
-                    {
-                        <div class="inputs">
-                            <label asp-for="FirstName" asp-postfix=":"></label>
-                            <input asp-for="FirstName" />
-                            @if (Model.FirstNameRequired)
-                            {
-                                <nop-required />
-                            }
-                            <span asp-validation-for="FirstName"></span>
-                        </div>
-                    }
-                    @if (Model.LastNameEnabled)
-                    {
-                        <div class="inputs">
-                            <label asp-for="LastName" asp-postfix=":"></label>
-                            <input asp-for="LastName" />
-                            @if (Model.LastNameRequired)
-                            {
-                                <nop-required />
-                            }
-                            <span asp-validation-for="LastName"></span>
-                        </div>
-                    }
+                    <div class="inputs">
+                        @Html.LabelFor(model => model.FirstName, new { }, ":")
+                        @Html.EditorFor(model => model.FirstName)
+                        @Html.RequiredHint()
+                        @Html.ValidationMessageFor(model => model.FirstName)
+                    </div>
+                    <div class="inputs">
+                        @Html.LabelFor(model => model.LastName, new { }, ":")
+                        @Html.EditorFor(model => model.LastName)
+                        @Html.RequiredHint()
+                        @Html.ValidationMessageFor(model => model.LastName)
+                    </div>
                     @if (Model.DateOfBirthEnabled)
                     {
                         <div class="inputs date-of-birth">
                             <label>@T("Account.Fields.DateOfBirth"):</label>
-                            <nop-date-picker asp-day-name="@Html.NameFor(x => x.DateOfBirthDay)"
-                                             asp-month-name="@Html.NameFor(x => x.DateOfBirthMonth)"
-                                             asp-year-name="@Html.NameFor(x => x.DateOfBirthYear)"
-                                             asp-begin-year="@(DateTime.Now.AddYears(-110))"
-                                             asp-end-year="@(DateTime.UtcNow)"
-                                             asp-selected-date="@Model.ParseDateOfBirth()" />
-
+                            @Html.DatePickerDropDowns(Html.FieldNameFor(x => x.DateOfBirthDay),
+                                Html.FieldNameFor(x => x.DateOfBirthMonth),
+                                Html.FieldNameFor(x => x.DateOfBirthYear),
+                                DateTime.Now.Year - 110,
+                                DateTime.Now.Year,
+                                Model.DateOfBirthDay,
+                                Model.DateOfBirthMonth,
+                                Model.DateOfBirthYear)
                             @if (Model.DateOfBirthRequired)
                             {
-                                <nop-required />
+                                @Html.RequiredHint()
                             }
-                            <span asp-validation-for="DateOfBirthDay"></span>
-                            <span asp-validation-for="DateOfBirthMonth"></span>
-                            <span asp-validation-for="DateOfBirthYear"></span>
+                            @Html.ValidationMessageFor(model => model.DateOfBirthDay)
+                            @Html.ValidationMessageFor(model => model.DateOfBirthMonth)
+                            @Html.ValidationMessageFor(model => model.DateOfBirthYear)
                         </div>
                     }
                     <div class="inputs">
-                        <label asp-for="Email" asp-postfix=":"></label>
-                        <input asp-for="Email" />
-                        <nop-required />
-                        <span asp-validation-for="Email"></span>
+                        @Html.LabelFor(model => model.Email, new { }, ":")
+                        @Html.EditorFor(model => model.Email)
+                        @Html.RequiredHint()
+                        @Html.ValidationMessageFor(model => model.Email)
                     </div>
                     @if (Model.EnteringEmailTwice)
                     {
                         <div class="inputs">
-                            <label asp-for="ConfirmEmail" asp-postfix=":"></label>
-                            <input asp-for="ConfirmEmail" />
-                            <nop-required />
-                            <span asp-validation-for="ConfirmEmail"></span>
+                            @Html.LabelFor(model => model.ConfirmEmail, new { }, ":")
+                            @Html.EditorFor(model => model.ConfirmEmail)
+                            @Html.RequiredHint()
+                            @Html.ValidationMessageFor(model => model.ConfirmEmail)
                         </div>
                     }
                     @if (Model.UsernamesEnabled)
                     {
                         <div class="inputs">
-                            <label asp-for="Username" asp-postfix=":"></label>
-                            <input asp-for="Username" />
-                            <nop-required />
-                            <span asp-validation-for="Username"></span>
+                            @Html.LabelFor(model => model.Username, new { }, ":")
+                            @Html.EditorFor(model => model.Username)
+                            @Html.RequiredHint()
+                            @Html.ValidationMessageFor(model => model.Username)
                             @if (Model.CheckUsernameAvailabilityEnabled)
                             {
-                                @await Html.PartialAsync("_CheckUsernameAvailability")
+                                @Html.Partial("_CheckUsernameAvailability")
                             }
                         </div>
 
                     }
                 </div>
-            </section>
+            </div>
             @if (Model.CompanyEnabled || Model.DisplayVatNumber)
             {
-                <section class="fieldset">
-                    <h2 class="title">
-                        @T("Account.CompanyDetails")
-                    </h2>
+                <div class="fieldset">
+                    <div class="title">
+                        <strong>@T("Account.CompanyDetails")</strong>
+                    </div>
                     <div class="form-fields">
                         @if (Model.CompanyEnabled)
                         {
                             <div class="inputs">
-                                <label asp-for="Company" asp-postfix=":"></label>
-                                <input asp-for="Company" />
+                                @Html.LabelFor(model => model.Company, new { }, ":")
+                                @Html.EditorFor(model => model.Company)
                                 @if (Model.CompanyRequired)
                                 {
-                                    <nop-required />
+                                    @Html.RequiredHint()
                                 }
-                                <span asp-validation-for="Company"></span>
+                                @Html.ValidationMessageFor(model => model.Company)
                             </div>
                         }
                         @if (Model.DisplayVatNumber)
                         {
                             <div class="inputs">
-                                <label asp-for="VatNumber" asp-postfix=":"></label>
-                                <input asp-for="VatNumber" />
-                                @if (Model.VatNumberRequired)
-                                {
-                                    <nop-required />
-                                }
-                                <span asp-validation-for="VatNumber"></span>
+                                @Html.LabelFor(model => model.VatNumber, new { }, ":")
+                                @Html.EditorFor(model => model.VatNumber)
                                 <span class="vat-note"><em>@T("Account.Fields.VatNumber.Note")</em></span>
                             </div>
                         }
                     </div>
-                </section>
+                </div>
             }
-            @if (Model.StreetAddressEnabled ||
-                Model.StreetAddress2Enabled ||
-                Model.ZipPostalCodeEnabled ||
-                Model.CityEnabled ||
-                Model.CountyEnabled ||
-                Model.CountryEnabled)
+            @if (Model.StreetAddressEnabled || Model.StreetAddress2Enabled || Model.ZipPostalCodeEnabled
+            || Model.CityEnabled || Model.CountryEnabled)
             {
-                <section class="fieldset">
-                    <h2 class="title">
-                        @T("Account.YourAddress")
-                    </h2>
+                <div class="fieldset">
+                    <div class="title">
+                        <strong>@T("Account.YourAddress")</strong>
+                    </div>
                     <div class="form-fields">
                         @if (Model.StreetAddressEnabled)
                         {
                             <div class="inputs">
-                                <label asp-for="StreetAddress" asp-postfix=":"></label>
-                                <input asp-for="StreetAddress" />
+                                @Html.LabelFor(model => model.StreetAddress, new { }, ":")
+                                @Html.EditorFor(model => model.StreetAddress)
                                 @if (Model.StreetAddressRequired)
                                 {
-                                    <nop-required />
+                                    @Html.RequiredHint()
                                 }
-                                <span asp-validation-for="StreetAddress"></span>
+                                @Html.ValidationMessageFor(model => model.StreetAddress)
                             </div>
                         }
                         @if (Model.StreetAddress2Enabled)
                         {
                             <div class="inputs">
-                                <label asp-for="StreetAddress2" asp-postfix=":"></label>
-                                <input asp-for="StreetAddress2" />
+                                @Html.LabelFor(model => model.StreetAddress2, new { }, ":")
+                                @Html.EditorFor(model => model.StreetAddress2)
                                 @if (Model.StreetAddress2Required)
                                 {
-                                    <nop-required />
+                                    @Html.RequiredHint()
                                 }
-                                <span asp-validation-for="StreetAddress2"></span>
+                                @Html.ValidationMessageFor(model => model.StreetAddress2)
                             </div>
                         }
                         @if (Model.ZipPostalCodeEnabled)
                         {
                             <div class="inputs">
-                                <label asp-for="ZipPostalCode" asp-postfix=":"></label>
-                                <input asp-for="ZipPostalCode" />
+                                @Html.LabelFor(model => model.ZipPostalCode, new { }, ":")
+                                @Html.EditorFor(model => model.ZipPostalCode)
                                 @if (Model.ZipPostalCodeRequired)
                                 {
-                                    <nop-required />
+                                    @Html.RequiredHint()
                                 }
-                                <span asp-validation-for="ZipPostalCode"></span>
-                            </div>
-                        }
-                        @if (Model.CountyEnabled)
-                        {
-                            <div class="inputs">
-                                <label asp-for="County" asp-postfix=":"></label>
-                                <input asp-for="County" />
-                                @if (Model.CountyRequired)
-                                {
-                                    <nop-required />
-                                }
-                                <span asp-validation-for="County"></span>
+                                @Html.ValidationMessageFor(model => model.ZipPostalCode)
                             </div>
                         }
                         @if (Model.CityEnabled)
                         {
                             <div class="inputs">
-                                <label asp-for="City" asp-postfix=":"></label>
-                                <input asp-for="City" />
+                                @Html.LabelFor(model => model.City, new { }, ":")
+                                @Html.EditorFor(model => model.City)
                                 @if (Model.CityRequired)
                                 {
-                                    <nop-required />
+                                    @Html.RequiredHint()
                                 }
-                                <span asp-validation-for="City"></span>
+                                @Html.ValidationMessageFor(model => model.City)
                             </div>
                         }
                         @if (Model.CountryEnabled)
                         {
                             <div class="inputs">
-                                <label asp-for="CountryId" asp-postfix=":"></label>
-                                <select asp-for="CountryId" asp-items="Model.AvailableCountries"
-                                        data-trigger="country-select"
-                                        data-url="@(Url.RouteUrl(NopRouteNames.Ajax.GET_STATES_BY_COUNTRY_ID))"
-                                        data-stateprovince="#@Html.IdFor(model => model.StateProvinceId)"
-                                        data-loading="#states-loading-progress"></select>
+                                @Html.LabelFor(model => model.CountryId, new { }, ":")
+                                @Html.DropDownList("CountryId", Model.AvailableCountries)
                                 @if (Model.CountryRequired)
                                 {
-                                    <nop-required />
+                                    @Html.RequiredHint()
                                 }
-                                <span asp-validation-for="CountryId"></span>
+                                @Html.ValidationMessageFor(model => model.CountryId)
                             </div>
                         }
                         @if (Model.CountryEnabled && Model.StateProvinceEnabled)
                         {
                             <div class="inputs">
-                                <label asp-for="StateProvinceId" asp-postfix=":"></label>
-                                <select asp-for="StateProvinceId" asp-items="Model.AvailableStates"></select>
+                                @Html.LabelFor(model => model.StateProvinceId, new { }, ":")
+                                @Html.DropDownList("StateProvinceId", Model.AvailableStates)
                                 @if (Model.StateProvinceRequired)
                                 {
-                                    <nop-required />
+                                    @Html.RequiredHint()
                                 }
-                                <span id="states-loading-progress" style="display: none;" class="please-wait">@T("Common.Wait")</span>
-                                <span asp-validation-for="StateProvinceId"></span>
+                                @Html.ValidationMessageFor(model => model.StateProvinceId)
+                                <span id="states-loading-progress" style="display: none;" class="please-wait">@T("Common.Wait...")</span>
                             </div>
                         }
                     </div>
-                </section>
+                </div>
             }
             @if (Model.PhoneEnabled || Model.FaxEnabled)
             {
-                <section class="fieldset">
-                    <h2 class="title">
-                        @T("Account.YourContactInformation")
-                    </h2>
+                <div class="fieldset">
+                    <div class="title">
+                        <strong>@T("Account.YourContactInformation")</strong>
+                    </div>
                     <div class="form-fields">
                         @if (Model.PhoneEnabled)
                         {
                             <div class="inputs">
-                                <label asp-for="Phone" asp-postfix=":"></label>
-                                <input asp-for="Phone" />
+                                @Html.LabelFor(model => model.Phone, new { }, ":")
+                                @Html.EditorFor(model => model.Phone)
                                 @if (Model.PhoneRequired)
                                 {
-                                    <nop-required />
+                                    @Html.RequiredHint()
                                 }
-                                <span asp-validation-for="Phone"></span>
+                                @Html.ValidationMessageFor(model => model.Phone)
                             </div>
                         }
                         @if (Model.FaxEnabled)
                         {
                             <div class="inputs">
-                                <label asp-for="Fax" asp-postfix=":"></label>
-                                <input asp-for="Fax" />
+                                @Html.LabelFor(model => model.Fax, new { }, ":")
+                                @Html.EditorFor(model => model.Fax)
                                 @if (Model.FaxRequired)
                                 {
-                                    <nop-required />
+                                    @Html.RequiredHint()
                                 }
-                                <span asp-validation-for="Fax"></span>
+                                @Html.ValidationMessageFor(model => model.Fax)
                             </div>
                         }
                     </div>
-                </section>
+                </div>
             }
-            @if (Model.NewsletterEnabled && Model.NewsLetterSubscriptions.Count > 0)
+            @if (Model.NewsletterEnabled || Model.CustomerAttributes.Count > 0)
             {
-                <section class="fieldset">
-                    <h2 class="title">
-                        @T("Account.SubscribeToNewsletter")
-                    </h2>
+                <div class="fieldset">
+                    <div class="title">
+                        <strong>@T("Account.Options")</strong>
+                    </div>
                     <div class="form-fields">
-                        <div class="inputs">
-                            <div class="attributes">
-                                <ul>
-                                    @for (int i = 0; i < Model.NewsLetterSubscriptions.Count; i++)
-                                    {
-                                        <li>
-                                            <label asp-for="NewsLetterSubscriptions[i].IsActive">@Model.NewsLetterSubscriptions[i].Name</label>
-                                            <input type="hidden" asp-for="NewsLetterSubscriptions[i].TypeId" />
-                                            <input class="form-check-input" type="checkbox" asp-for="NewsLetterSubscriptions[i].IsActive" />
-                                        </li>
-                                    }
-                                </ul>
+                        @if (Model.NewsletterEnabled)
+                        {
+                            <div class="inputs">
+                                @Html.LabelFor(model => model.Newsletter, new { }, ":")
+                                @Html.EditorFor(model => model.Newsletter)
+                                @Html.ValidationMessageFor(model => model.Newsletter)
                             </div>
-                        </div>
+                        }
+                        @if (Model.CustomerAttributes.Count > 0)
+                        {
+                            @Html.Partial("_CustomerAttributes", Model.CustomerAttributes)
+                        }
                     </div>
-                </section>
-            }
-            @if (Model.CustomerAttributes.Count > 0)
-            {
-                <section class="fieldset">
-                    <h2 class="title">
-                        @T("Account.Options")
-                    </h2>
-                    <div class="form-fields">
-                        @await Html.PartialAsync("_CustomerAttributes", Model.CustomerAttributes)
-                    </div>
-                </section>
+                </div>
             }
             @if (Model.AllowCustomersToSetTimeZone)
             {
-                <section class="fieldset">
-                    <h2 class="title">
-                        @T("Account.Preferences")
-                    </h2>
-                    <div class="form-fields">
-                        <div class="inputs">
-                            <label asp-for="TimeZoneId" asp-postfix=":"></label>
-                            <select asp-for="TimeZoneId" asp-items="Model.AvailableTimeZones"></select>
-                            <span asp-validation-for="TimeZoneId"></span>
-                        </div>
+                <div class="fieldset">
+                    <div class="title">
+                        <strong>@T("Account.Preferences")</strong>
                     </div>
-                </section>
+                    <div class="form-fields">
+                        @if (Model.AllowCustomersToSetTimeZone)
+                        {
+                            <div class="inputs">
+                                @Html.LabelFor(model => model.TimeZoneId, new { }, ":")
+                                @Html.DropDownList("TimeZoneId", Model.AvailableTimeZones)
+                                @Html.ValidationMessageFor(model => model.TimeZoneId)
+                            </div>
+                        }
+                    </div>
+                </div>
             }
-            <section class="fieldset">
-                <h2 class="title">
-                    @T("Account.YourPassword")
-                </h2>
+            <div class="fieldset">
+                <div class="title">
+                    <strong>@T("Account.YourPassword")</strong>
+                </div>
                 <div class="form-fields">
                     <div class="inputs">
-                        <label asp-for="Password" asp-postfix=":"></label>
-                        <input asp-for="Password" />
-                        <nop-required />
-                        <span asp-validation-for="Password"></span>
+                        @Html.LabelFor(model => model.Password, new { }, ":")
+                        @Html.EditorFor(model => model.Password)
+                        @Html.RequiredHint()
+                        @Html.ValidationMessageFor(model => model.Password)
                     </div>
                     <div class="inputs">
-                        <label asp-for="ConfirmPassword" asp-postfix=":"></label>
-                        <input asp-for="ConfirmPassword" />
-                        <nop-required />
-                        <span asp-validation-for="ConfirmPassword"></span>
+                        @Html.LabelFor(model => model.ConfirmPassword, new { }, ":")
+                        @Html.EditorFor(model => model.ConfirmPassword)
+                        @Html.RequiredHint()
+                        @Html.ValidationMessageFor(model => model.ConfirmPassword)
                     </div>
                     @if (Model.DisplayCaptcha)
                     {
-                        <nop-captcha />
+                        <div class="captcha-box">
+                            @Html.Raw(Html.GenerateCaptcha())
+                        </div>
                     }
                     @if (Model.HoneypotEnabled)
                     {
                         @Html.Raw(Html.GenerateHoneypotInput())
                     }
                 </div>
-            </section>
-
-            @if (Model.AcceptPrivacyPolicyEnabled || Model.GdprConsents.Count > 0)
+            </div>
+            @if (Model.AcceptPrivacyPolicyEnabled)
             {
-                <section class="fieldset">
-                    <h2 class="title">
-                        @T("Account.UserAgreement")
-                    </h2>
-                    <div class="form-fields">
-                        @if (Model.AcceptPrivacyPolicyEnabled)
-                        {
-                            <script asp-location="Footer">
-                                $(function() {
-                                    $('#register-button').on('click', function() {
-                                        if ($('#accept-consent').is(':checked')) {
-                                            //do some stuff
-                                            return true;
-                                        } else {
-                                            //just show validation errors, don't post
-                                            alert('@Html.Raw(JavaScriptEncoder.Default.Encode(T("Account.Fields.AcceptPrivacyPolicy.Required").Text))');
-                                            return false;
-                                        }
-                                    });
-                                });
-                            </script>
-                            <div class="inputs accept-consent">
-                                <input id="accept-consent" type="checkbox" name="accept-consent" />
-                                <label for="accept-consent">@T("Account.Fields.AcceptPrivacyPolicy")</label>
-                                @if (Model.AcceptPrivacyPolicyPopup)
-                                {
-                                    <span class="read" id="read-privacyinfo">@T("Account.Fields.AcceptPrivacyPolicy.Read")</span>
-                                    <script asp-location="Footer">
-                                    $(function() {
-                                        $('#read-privacyinfo').on('click',
-                                            function(e) {
-                                                displayPopupContentFromUrl(
-                                                        '@Url.RouteUrl(NopRouteNames.Ajax.TOPIC_POPUP, new { SystemName = "privacyinfo" })',
-                                                    '@T("Account.Fields.AcceptPrivacyPolicy")');
-                                            });
-                                    });
-                                    </script>
-                                }
-                                else
-                                {
-                                    <a class="read" id="read-privacyinfo" href="@await NopUrl.RouteTopicUrlAsync("privacyinfo")">@T("Account.Fields.AcceptPrivacyPolicy.Read")</a>
-                                }
-                            </div>
-                        }
-
-                        @if (Model.GdprConsents.Count > 0)
-                        {
-                            foreach (var consent in Model.GdprConsents)
-                            {
-                                if (consent.IsRequired)
-                                {
-                                    <script asp-location="Footer">
-                                    $(function() {
-                                        $('#register-button').on('click', function() {
-                                            if ($('#consent@(consent.Id)').is(':checked')) {
-                                                    //do some stuff
-                                                    return true;
-                                                } else {
-                                                    //just show validation errors, don't post
-                                               alert('@Html.Raw(JavaScriptEncoder.Default.Encode(consent.RequiredMessage))');
-                                                    return false;
-                                                }
-                                            });
-                                    });
-                                    </script>
-                                }
-                                <div class="inputs accept-consent">
-                                    <input id="consent@(consent.Id)" type="checkbox" name="consent@(consent.Id)" checked="@consent.Accepted" />
-                                    <label for="consent@(consent.Id)">@consent.Message</label>
-                                </div>
+                <script type="text/javascript">
+                    $(document).ready(function () {
+                        $('#register-button').click(function () {
+                            if ($('#accept-privacy-policy').is(':checked')) {
+                                //do some stuff
+                                return true;
                             }
-
-                        }
-                    </div>
-                </section>
+                            else {
+                                //just show validation errors, dont post
+                                alert(@Html.Raw(JsonConvert.SerializeObject(T("Account.Fields.AcceptPrivacyPolicy.Required").Text)));
+                                return false;
+                            }
+                        });
+                    });
+                </script>
+                <div class="accept-privacy-policy">
+                    <input id="accept-privacy-policy" type="checkbox" name="accept-privacy-policy" />
+                    <label for="accept-privacy-policy">@T("Account.Fields.AcceptPrivacyPolicy")</label>
+                    <span class="read" id="read-privacyinfo">@T("Account.Fields.AcceptPrivacyPolicy.Read")</span>
+                    <script>
+                        $(document).ready(function() {
+                            $('#read-privacyinfo').on('click', function (e) {
+                                displayPopupContentFromUrl('@Url.RouteUrl("TopicPopup", new { SystemName = "privacyinfo" })', '@T("Account.Fields.AcceptPrivacyPolicy")');
+                            });
+                        });
+                    </script>
+                </div>
             }
-
-            <section class="buttons">
-                <button type="submit" name="register-button" id="register-button" class="button-1 register-next-step-button">@T("Account.Register.Button")</button>
-            </section>
-        </form>
-        <div class="external-authentication">
-            @await Component.InvokeAsync(typeof(ExternalMethodsViewComponent), "ExternalAuthentication")
+            <div class="buttons">
+                <input type="submit" id="register-button" class="button-1 register-next-step-button" value="@T("Account.Register.Button")" name="register-button" />
+            </div>
+            <div class="external-authentication">
+                @Html.Action("ExternalMethods", "ExternalAuthentication")
+            </div>
         </div>
-        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.RegisterBottom, additionalData = Model })
     </div>
-</div>
+}
