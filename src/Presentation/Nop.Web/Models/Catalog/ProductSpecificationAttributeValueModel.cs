@@ -20,6 +20,11 @@ public partial record ProductSpecificationAttributeValueModel : BaseNopModel
     public string ValueRaw { get; set; }
 
     /// <summary>
+    /// Gets or sets the sanitized value raw (HTML sanitized for XSS protection)
+    /// </summary>
+    public string SanitizedValueRaw { get; set; }
+
+    /// <summary>
     /// Gets or sets the option color (if specified). Used to display color squares
     /// </summary>
     public string ColorSquaresRgb { get; set; }

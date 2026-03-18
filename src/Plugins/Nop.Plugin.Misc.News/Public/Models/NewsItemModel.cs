@@ -13,7 +13,9 @@ public record NewsItemModel : BaseNopEntityModel, IMetaTagsSupportedModel
     public string SeName { get; set; }
     public string Title { get; set; }
     public string Short { get; set; }
+    public string SanitizedShort { get; set; }
     public string Full { get; set; }
+    public string SanitizedFull { get; set; }
     public bool AllowComments { get; set; }
     public bool PreventNotRegisteredUsersToLeaveComments { get; set; }
     public DateTime CreatedOn { get; set; }

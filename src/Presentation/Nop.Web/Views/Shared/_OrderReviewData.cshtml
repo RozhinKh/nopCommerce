@@ -41,7 +41,7 @@
                     @if (!string.IsNullOrEmpty(Model.BillingAddress.FormattedCustomAddressAttributes))
                     {
                         <li class="custom-attributes-view">
-                            @Html.Raw(Model.BillingAddress.FormattedCustomAddressAttributes)
+                            @Model.BillingAddress.FormattedCustomAddressAttributes
                         </li>
                     }
                     @await Html.PartialAsync("_OrderCustomValues", Model.CustomValues?.GetValuesByDisplayLocation(CustomValueDisplayLocation.BillingAddress))
@@ -111,7 +111,7 @@
                             if (!string.IsNullOrEmpty(Model.ShippingAddress.FormattedCustomAddressAttributes))
                             {
                                 <li class="custom-attributes-view">
-                                    @Html.Raw(Model.ShippingAddress.FormattedCustomAddressAttributes)
+                                    @Model.ShippingAddress.FormattedCustomAddressAttributes
                                 </li>
                             }
                             @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.OrderSummaryShippingAddress, additionalData = Model })

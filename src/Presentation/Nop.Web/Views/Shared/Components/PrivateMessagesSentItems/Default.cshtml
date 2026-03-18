@@ -45,7 +45,7 @@
                         @for (var i = 0; i < Model.Messages.Count; i++)
                         {
                             var item = Model.Messages[i];
-                            <tr @(i % 2 == 0 ? Html.Raw(" class=\"odd\"") : Html.Raw(" class=\"even\""))>
+                            <tr class="@(i % 2 == 0 ? "odd" : "even")">
                                 <td class="select">
                                     <input type="checkbox" name="si@(item.Id)" class="rowcheckbox" aria-label="@T("PrivateMessages.PM")" />
                                 </td>

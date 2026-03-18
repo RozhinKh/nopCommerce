@@ -47,7 +47,7 @@
                                 @*<div class="float-right">@item.PublishDate.ToString("d")</div>*@
                             </div>
                             <div class="card-body">
-                                @Html.Raw(item.Summary)
+                                @Html.Raw(item.SanitizedSummary)
                             </div>
                         </div>
                     </div>

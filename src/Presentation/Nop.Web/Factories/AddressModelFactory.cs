@@ -281,8 +281,8 @@ namespace Nop.Web.Factories
             }
             if (_addressAttributeFormatter != null && address != null)
             {
-                //Format as plain text with newline separators (no HTML) for safe display without Html.Raw
-                model.FormattedCustomAddressAttributes = _addressAttributeFormatter.FormatAttributes(address.CustomAttributes, "\n", true, false);
+                //Format attributes and sanitize to prevent XSS while preserving safe formatting
+                model.FormattedCustomAddressAttributes = _addressAttributeFormatter.FormatAttributes(address.CustomAttributes, "<br />", true, false).SanitizeHtml();
             }
         }
 

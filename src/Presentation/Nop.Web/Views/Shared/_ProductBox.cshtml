@@ -53,7 +53,7 @@
             </div>
         }
         <div class="description">
-            @Html.Raw(Nop.Core.Html.HtmlHelper.FormatText(Model.ShortDescription, false, true, false, false, false, false))
+            @Html.Raw(Model.SanitizedShortDescription)
         </div>
         <div class="add-info">
             @Html.Widget("productbox_addinfo_before", Model.Id)

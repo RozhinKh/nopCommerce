@@ -58,7 +58,7 @@
             subscribeProgress.show();
             var captchaTok = '';
             if (@Model.DisplayCaptcha.ToString().ToLowerInvariant() == true) {
-                captchaTok = await getCaptchaToken('SubscribeNewsletter', '@Model.ReCaptchaPublicKey', @Model.IsReCaptchaV3.ToString().ToLowerInvariant());
+                captchaTok = await getCaptchaToken('SubscribeNewsletter', '@Html.JavaScriptStringEncode(Model.ReCaptchaPublicKey)', @Model.IsReCaptchaV3.ToString().ToLowerInvariant());
             }
             var postData = {
                 subscribe: subscribe,

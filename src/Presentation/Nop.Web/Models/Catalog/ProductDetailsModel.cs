@@ -44,6 +44,8 @@ public partial record ProductDetailsModel : BaseNopEntityModel, IMetaTagsSupport
     public string Name { get; set; }
     public string ShortDescription { get; set; }
     public string FullDescription { get; set; }
+    public string SanitizedShortDescription { get; set; }
+    public string SanitizedFullDescription { get; set; }
     public string JsonLd { get; set; }
     public string MetaKeywords { get; set; }
     public string MetaDescription { get; set; }
@@ -229,6 +231,8 @@ public partial record ProductDetailsModel : BaseNopEntityModel, IMetaTagsSupport
         public string Name { get; set; }
 
         public string Description { get; set; }
+
+        public string SanitizedDescription { get; set; }
 
         public string TextPrompt { get; set; }
 

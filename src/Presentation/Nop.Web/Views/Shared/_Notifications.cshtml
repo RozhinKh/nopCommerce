@@ -1,4 +1,3 @@
-@using Newtonsoft.Json
 @{
     //success messages
     var successMessages = new List<string>();
@@ -39,7 +38,7 @@
 {
     <script type="text/javascript">
         $(document).ready(function () {
-            var msg = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(successMessages));
+            var msg = @Json.Serialize(successMessages);
             displayPopupNotification(msg, 'success', false);
         });
     </script>
@@ -48,7 +47,7 @@
 {
     <script type="text/javascript">
         $(document).ready(function () {
-            var msg = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(errorMessages));
+            var msg = @Json.Serialize(errorMessages);
             displayPopupNotification(msg, 'error', false);
         });
     </script>
@@ -57,7 +56,7 @@
 {
     <script type="text/javascript">
         $(document).ready(function () {
-            var msg = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(warningMessages));
+            var msg = @Json.Serialize(warningMessages);
             displayPopupNotification(msg, 'warning', false);
         });
     </script>

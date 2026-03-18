@@ -74,7 +74,7 @@
                                     attributeValue.Name :
                                     T("ShoppingCart.CheckoutAttributes.PriceAdjustment", attributeValue.Name, attributeValue.PriceAdjustment).Text; 
                                 <li>
-                                    <input id="@(controlId)_@(attributeValue.Id)" type="checkbox" name="@(controlId)" value="@attributeValue.Id" checked="@attributeValue.IsPreSelected" @(attribute.AttributeControlType == AttributeControlType.ReadonlyCheckboxes ? Html.Raw(" disabled=\"disabled\"") : null) />
+                                    <input id="@(controlId)_@(attributeValue.Id)" type="checkbox" name="@(controlId)" value="@attributeValue.Id" checked="@attributeValue.IsPreSelected" disabled="@(attribute.AttributeControlType == AttributeControlType.ReadonlyCheckboxes ? "disabled" : null)" />
                                     <label for="@(controlId)_@(attributeValue.Id)">@attributeName</label>
                                 </li>
                                 attributeChangeScriptsBuilder.AppendFormat("$('#{0}_{1}').on('click', function(){{checkoutAttributeChange();}});\n", controlId, attributeValue.Id);
@@ -143,7 +143,7 @@
                                         // Create a FilePond instance
                                         FilePond.create(document.querySelector('#@(controlId)element'), {
                                             credits: false,
-                                            acceptedFileTypes: [@Html.Raw(allowedFileTypes)],
+                                            acceptedFileTypes: @(string.IsNullOrEmpty(allowedFileTypes) ? "[]" : $"[{allowedFileTypes}]"),
                                             allowMultiple: false,
                                             maxFiles: 1,
                                             allowDownloadByUrl: true,
@@ -152,7 +152,7 @@
                                                 <text>
                                                     files: [
                                                         {
-                                                            source: '@Html.Raw($"{download.Filename ?? download.DownloadGuid.ToString()}{download.Extension}")',
+                                                            source: @Json.Serialize($"{download.Filename ?? download.DownloadGuid.ToString()}{download.Extension}"),
                                                             options: {
                                                                 type: 'local',
                                                                 metadata: {
@@ -199,7 +199,7 @@
                                         var attributeName = string.IsNullOrEmpty(attributeValue.PriceAdjustment) ?
                                             attributeValue.Name :
                                             T("ShoppingCart.CheckoutAttributes.PriceAdjustment", attributeValue.Name, attributeValue.PriceAdjustment).Text; 
-                                        <li @(attributeValue.IsPreSelected ? @Html.Raw(" class=\"selected-value\"") : null)>
+                                        <li class="@(attributeValue.IsPreSelected ? "selected-value" : null)">
                                             <label for="@(controlId)_@(attributeValue.Id)">
                                                 <span class="attribute-square-container" title="@attributeName">
                                                     <span class="attribute-square" style="background-color:@(attributeValue.ColorSquaresRgb);">&nbsp;</span>
@@ -241,7 +241,7 @@
         function checkoutAttributeChange() {
             $.ajax({
                 cache: false,
-                url: "@Html.Raw(Url.RouteUrl(NopRouteNames.Ajax.CHECKOUT_ATTRIBUTE_CHANGE, new { isEditable = Model.IsEditable }))",
+                url: "@Url.RouteUrl(NopRouteNames.Ajax.CHECKOUT_ATTRIBUTE_CHANGE, new { isEditable = Model.IsEditable })",
                 data: $('#shopping-cart-form').serialize(),
                 type: "POST",
                 success: function (data, textStatus, jqXHR) {

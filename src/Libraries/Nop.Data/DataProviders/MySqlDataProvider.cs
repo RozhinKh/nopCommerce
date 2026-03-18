@@ -57,6 +57,39 @@ public partial class MySqlNopDataProvider : BaseDataProvider, INopDataProvider
         return new MySqlConnection(connectionString);
     }
 
+    /// <summary>
+    /// Validates an identifier name (database or table name) to prevent SQL injection
+    /// </summary>
+    /// <param name="identifierName">Identifier name to validate</param>
+    /// <param name="parameterName">Parameter name for exception messages</param>
+    /// <exception cref="ArgumentException">Thrown when identifier name is invalid</exception>
+    protected virtual void ValidateIdentifierName(string identifierName, string parameterName)
+    {
+        if (string.IsNullOrWhiteSpace(identifierName))
+            throw new ArgumentException("Identifier name cannot be empty.", parameterName);
+
+        // MySQL max identifier length is 64 characters
+        if (identifierName.Length > 64)
+            throw new ArgumentException("Identifier name cannot exceed 64 characters.", parameterName);
+
+        // Allow only alphanumeric characters, underscores, and dollar signs
+        // This is a strict validation to prevent SQL injection
+        if (!System.Text.RegularExpressions.Regex.IsMatch(identifierName, @"^[a-zA-Z0-9_$]+$"))
+            throw new ArgumentException("Identifier name contains invalid characters. Only alphanumeric characters, underscores, and dollar signs are allowed.", parameterName);
+    }
+
+    /// <summary>
+    /// Quotes a MySQL identifier name with backticks for safe use in SQL statements
+    /// </summary>
+    /// <param name="identifierName">Identifier name to quote (must be validated first)</param>
+    /// <returns>Quoted identifier safe for use in SQL</returns>
+    protected virtual string QuoteMySqlIdentifier(string identifierName)
+    {
+        // After validation, escape any backticks in the identifier name by doubling them
+        var escapedName = identifierName.Replace("`", "``");
+        return $"`{escapedName}`";
+    }
+
     #endregion
 
     #region Methods
@@ -173,6 +206,10 @@ public partial class MySqlNopDataProvider : BaseDataProvider, INopDataProvider
         var tableName = NopMappingSchema.GetEntityDescriptor(typeof(TEntity)).EntityName;
         var databaseName = GetConnectionStringBuilder().Database;
 
+        // Validate identifiers to prevent SQL injection
+        ValidateIdentifierName(databaseName, nameof(databaseName));
+        ValidateIdentifierName(tableName, nameof(tableName));
+
         //we're using the DbConnection object until linq2db solve this issue https://github.com/linq2db/linq2db/issues/1987
         //with DataContext we could be used KeepConnectionAlive option
         await using var dbConnection = GetInternalDbConnection(DataSettings.ConnectionString);
@@ -199,7 +236,12 @@ public partial class MySqlNopDataProvider : BaseDataProvider, INopDataProvider
 
         await using var command = dbConnection.CreateCommand();
         command.Connection = dbConnection;
-        command.CommandText = $"SELECT AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA = '{databaseName}' AND TABLE_NAME = '{tableName}'";
+        
+        // Use parameterized query to prevent SQL injection
+        command.CommandText = "SELECT AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA = @databaseName AND TABLE_NAME = @tableName";
+        command.Parameters.Add(new MySqlParameter("@databaseName", databaseName));
+        command.Parameters.Add(new MySqlParameter("@tableName", tableName));
+        
         await dbConnection.OpenAsync();
 
         return Convert.ToInt32((await command.ExecuteScalarAsync()) ?? 1);
@@ -213,6 +255,10 @@ public partial class MySqlNopDataProvider : BaseDataProvider, INopDataProvider
     /// <returns>A task that represents the asynchronous operation</returns>
     public virtual async Task SetTableIdentAsync<TEntity>(int ident) where TEntity : BaseEntity
     {
+        // Validate identity value
+        if (ident < 0)
+            throw new ArgumentException("Identity value cannot be negative.", nameof(ident));
+
         var currentIdent = await GetTableIdentAsync<TEntity>();
         if (!currentIdent.HasValue || ident <= currentIdent.Value)
             return;
@@ -220,7 +266,11 @@ public partial class MySqlNopDataProvider : BaseDataProvider, INopDataProvider
         using var currentConnection = CreateDataConnection();
         var tableName = NopMappingSchema.GetEntityDescriptor(typeof(TEntity)).EntityName;
 
-        await currentConnection.ExecuteAsync($"ALTER TABLE `{tableName}` AUTO_INCREMENT = {ident};");
+        // Validate table name to prevent SQL injection
+        ValidateIdentifierName(tableName, nameof(tableName));
+
+        // Use validated and quoted identifier (ident is already type-safe as int parameter)
+        await currentConnection.ExecuteAsync($"ALTER TABLE {QuoteMySqlIdentifier(tableName)} AUTO_INCREMENT = {ident};");
     }
 
     /// <summary>
@@ -248,11 +298,28 @@ public partial class MySqlNopDataProvider : BaseDataProvider, INopDataProvider
     /// <returns>A task that represents the asynchronous operation</returns>
     public virtual async Task ReIndexTablesAsync()
     {
+        var databaseName = GetConnectionStringBuilder().Database;
+        
+        // Validate database name to prevent SQL injection
+        ValidateIdentifierName(databaseName, nameof(databaseName));
+
         using var currentConnection = CreateDataConnection();
-        var tables = currentConnection.Query<string>($"SHOW TABLES FROM `{GetConnectionStringBuilder().Database}`").ToList();
+        
+        // Use parameterized query to get table list from information_schema
+        var tables = currentConnection.Query<string>(
+            "SELECT table_name FROM information_schema.tables WHERE table_schema = @databaseName",
+            new DataParameter("@databaseName", databaseName)).ToList();
 
         if (tables.Count > 0)
-            await currentConnection.ExecuteAsync($"OPTIMIZE TABLE `{string.Join("`, `", tables)}`");
+        {
+            // Validate and quote each table name for OPTIMIZE TABLE command
+            // OPTIMIZE TABLE cannot use parameters, so we validate and quote identifiers
+            foreach (var tableName in tables)
+                ValidateIdentifierName(tableName, nameof(tableName));
+            
+            var quotedTables = tables.Select(QuoteMySqlIdentifier);
+            await currentConnection.ExecuteAsync($"OPTIMIZE TABLE {string.Join(", ", quotedTables)}");
+        }
     }
 
     /// <summary>
@@ -273,8 +340,15 @@ public partial class MySqlNopDataProvider : BaseDataProvider, INopDataProvider
     /// </returns>
     public virtual async Task<long> GetDatabaseSizeAsync()
     {
+        var databaseName = GetConnectionStringBuilder().Database;
+        
+        // Validate database name to prevent SQL injection
+        ValidateIdentifierName(databaseName, nameof(databaseName));
+
         using var currentConnection = CreateDataConnection();
-        var result = await currentConnection.QueryToListAsync<long>($"SELECT ROUND(SUM(data_length + index_length) / 1024, 1) FROM information_schema.tables where table_schema='{GetConnectionStringBuilder().Database}' GROUP BY table_schema");
+        var result = await currentConnection.QueryToListAsync<long>(
+            "SELECT ROUND(SUM(data_length + index_length) / 1024, 1) FROM information_schema.tables WHERE table_schema = @databaseName GROUP BY table_schema",
+            new DataParameter("@databaseName", databaseName));
 
         return result.FirstOrDefault();
     }
@@ -341,9 +415,14 @@ public partial class MySqlNopDataProvider : BaseDataProvider, INopDataProvider
     /// </returns>
     public virtual Task<string> GetDataBaseCollationAsync()
     {
-        var connectionBuilder = GetConnectionStringBuilder();
+        var databaseName = GetConnectionStringBuilder().Database;
+        
+        // Validate database name to prevent SQL injection
+        ValidateIdentifierName(databaseName, nameof(databaseName));
 
-        return GetSqlStringValueAsync($"SELECT DEFAULT_COLLATION_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = '{connectionBuilder.Database}';");
+        return GetSqlStringValueAsync(
+            "SELECT DEFAULT_COLLATION_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = @databaseName",
+            new DataParameter("@databaseName", databaseName));
     }
 
     #endregion

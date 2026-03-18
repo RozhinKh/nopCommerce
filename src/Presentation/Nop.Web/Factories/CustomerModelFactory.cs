@@ -27,6 +27,7 @@ using Nop.Services.Orders;
 using Nop.Services.Security;
 using Nop.Services.Seo;
 using Nop.Services.Stores;
+using Nop.Web.Extensions;
 using Nop.Web.Models.Common;
 using Nop.Web.Models.Customer;
 
@@ -816,6 +817,7 @@ public partial class CustomerModelFactory : ICustomerModelFactory
                 ProductName = await _localizationService.GetLocalizedAsync(product, x => x.Name),
                 ProductSeName = await _urlRecordService.GetSeNameAsync(product),
                 ProductAttributes = item.AttributeDescription,
+                SanitizedProductAttributes = item.AttributeDescription.SanitizeHtml(),
                 ProductId = item.ProductId
             };
             model.Items.Add(itemModel);
@@ -848,6 +850,7 @@ public partial class CustomerModelFactory : ICustomerModelFactory
         var model = new UserAgreementModel
         {
             UserAgreementText = product.UserAgreementText,
+            SanitizedUserAgreementText = product.UserAgreementText.SanitizeHtml(),
             OrderItemGuid = orderItem.OrderItemGuid
         };
 

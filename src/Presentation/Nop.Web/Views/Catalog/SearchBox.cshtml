@@ -1,6 +1,5 @@
 @model SearchBoxModel
 @using Nop.Web.Models.Catalog;
-@using Newtonsoft.Json
 @using (Html.BeginRouteForm("ProductSearch", FormMethod.Get, new { id = "small-search-box-form" }))
 {
     <input type="text" class="search-box-text" id="small-searchterms" autocomplete="off" name="q" placeholder="@T("Search.SearchBox.Tooltip")" />
@@ -11,7 +10,7 @@
         <script type="text/javascript">
             $("#small-search-box-form").submit(function(event) {
                 if ($("#small-searchterms").val() == "") {
-                    alert(@Html.Raw(JsonConvert.SerializeObject(T("Search.EnterSearchTerms").Text)));
+                    alert(@Json.Serialize(T("Search.EnterSearchTerms").Text));
                     $("#small-searchterms").focus();
                     event.preventDefault();
                 }

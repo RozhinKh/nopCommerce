@@ -36,7 +36,7 @@
                             @if (!string.IsNullOrEmpty(item.AttributeInfo))
                             {
                                 <div class="attributes">
-                                    @Html.Raw(item.AttributeInfo)
+                                    @item.AttributeInfo
                                 </div>
                             }
                             <div class="price">@T("ShoppingCart.Mini.UnitPrice"): <span>@item.UnitPrice</span></div>

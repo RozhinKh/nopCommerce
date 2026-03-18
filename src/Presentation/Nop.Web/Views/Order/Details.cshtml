@@ -118,7 +118,7 @@
                         @if (!string.IsNullOrEmpty(Model.BillingAddress.FormattedCustomAddressAttributes))
                         {
                             <li class="custom-attributes-view">
-                                @Html.Raw(Model.BillingAddress.FormattedCustomAddressAttributes)
+                                @Model.BillingAddress.FormattedCustomAddressAttributes
                             </li>
                         }
                         @await Html.PartialAsync("_OrderCustomValues", Model.CustomValues?.GetValuesByDisplayLocation(CustomValueDisplayLocation.BillingAddress))
@@ -209,7 +209,7 @@
                                 if (!string.IsNullOrEmpty(Model.ShippingAddress.FormattedCustomAddressAttributes))
                                 {
                                     <li class="custom-attributes-view">
-                                        @Html.Raw(Model.ShippingAddress.FormattedCustomAddressAttributes)
+                                        @Model.ShippingAddress.FormattedCustomAddressAttributes
                                     </li>
                                 }
                                 @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.OrderDetailsShippingAddress, additionalData = Model })
@@ -401,7 +401,7 @@
                                             @item.CreatedOn.ToString()
                                         </td>
                                         <td class="note">
-                                            @Html.Raw(item.Note)
+                                            @item.Note
                                             @if (item.HasDownload)
                                             {
                                                 <p class="download">
@@ -506,13 +506,13 @@
                                         @if (!string.IsNullOrEmpty(item.AttributeInfo))
                                         {
                                             <div class="attributes">
-                                                @Html.Raw(item.AttributeInfo)
+                                                @item.AttributeInfo
                                             </div>
                                         }
                                         @if (!string.IsNullOrEmpty(item.RentalInfo))
                                         {
                                             <div class="rental-info">
-                                                @Html.Raw(item.RentalInfo)
+                                                @item.RentalInfo
                                             </div>
                                         }
                                         @if (item.DownloadId > 0)
@@ -568,7 +568,7 @@
                 @if (!string.IsNullOrEmpty(Model.CheckoutAttributeInfo))
                 {
                     <div class="selected-checkout-attributes">
-                        @Html.Raw(Model.CheckoutAttributeInfo)
+                        @Model.CheckoutAttributeInfo
                     </div>
                 }
             </div>

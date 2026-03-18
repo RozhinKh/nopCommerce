@@ -383,7 +383,7 @@ function displayBarNotification(message, notifyTypeId, timeout) {
   htmlcode.appendChild(button);
 
   var html = document.createElement('span');
-  html.innerHTML = message;
+  html.textContent = message;
   htmlcode.appendChild(html);
 
   $('#admin-notifications').append(htmlcode);

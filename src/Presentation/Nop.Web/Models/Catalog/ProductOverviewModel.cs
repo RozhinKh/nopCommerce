@@ -18,6 +18,8 @@ public partial record ProductOverviewModel : BaseNopEntityModel
     public string Name { get; set; }
     public string ShortDescription { get; set; }
     public string FullDescription { get; set; }
+    public string SanitizedShortDescription { get; set; }
+    public string SanitizedFullDescription { get; set; }
     public string SeName { get; set; }
 
     public string Sku { get; set; }

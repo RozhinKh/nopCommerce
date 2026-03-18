@@ -24,6 +24,7 @@ public partial record CustomerDownloadableProductsModel : BaseNopModel
         public string ProductName { get; set; }
         public string ProductSeName { get; set; }
         public string ProductAttributes { get; set; }
+        public string SanitizedProductAttributes { get; set; }
 
         public int DownloadId { get; set; }
         public int LicenseId { get; set; }
@@ -38,4 +39,5 @@ public partial record UserAgreementModel : BaseNopModel
 {
     public Guid OrderItemGuid { get; set; }
     public string UserAgreementText { get; set; }
+    public string SanitizedUserAgreementText { get; set; }
 }

@@ -1,6 +1,5 @@
 @model HeaderLinksModel
 @using Nop.Web.Models.Common;
-@using Newtonsoft.Json
 <div class="header-links">
     <ul>
         @Html.Widget("header_links_before")
@@ -48,7 +47,7 @@
         //new private message notification
         <script type="text/javascript">
             $(document).ready(function () {
-                displayPopupNotification(@Html.Raw(JsonConvert.SerializeObject(Model.AlertMessage)), 'success', false);
+                displayPopupNotification(@Json.Serialize(Model.AlertMessage), 'success', false);
             });
         </script>
     }

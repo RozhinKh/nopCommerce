@@ -14,7 +14,7 @@
                 {
                     var product = Model[i];
                     var picture = product.PictureModels.FirstOrDefault();
-                    <li @(i == Model.Count - 1 ? @Html.Raw(" class=\"last\"") : null)>
+                    <li class="@(i == Model.Count - 1 ? "last" : null)">
                         @if (picture != null && !string.IsNullOrEmpty(picture.ImageUrl))
                         {
                             <a class="product-picture" href="@(await NopUrl.RouteGenericUrlAsync<Product>(new { SeName = product.SeName }))" title="@picture.Title">

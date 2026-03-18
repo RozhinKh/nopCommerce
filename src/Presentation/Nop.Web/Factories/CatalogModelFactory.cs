@@ -21,6 +21,7 @@ using Nop.Services.Seo;
 using Nop.Services.Vendors;
 using Nop.Web.Framework.Events;
 using Nop.Web.Framework.Mvc.Routing;
+using Nop.Web.Extensions;
 using Nop.Web.Infrastructure.Cache;
 using Nop.Web.Models.Catalog;
 using Nop.Web.Models.Media;
@@ -548,11 +549,14 @@ public partial class CatalogModelFactory : ICatalogModelFactory
 
         ArgumentNullException.ThrowIfNull(command);
 
+        var description = await _localizationService.GetLocalizedAsync(category, x => x.Description);
+
         var model = new CategoryModel
         {
             Id = category.Id,
             Name = await _localizationService.GetLocalizedAsync(category, x => x.Name),
-            Description = await _localizationService.GetLocalizedAsync(category, x => x.Description),
+            Description = description,
+            SanitizedDescription = description.SanitizeHtml(),
             MetaKeywords = await _localizationService.GetLocalizedAsync(category, x => x.MetaKeywords),
             MetaDescription = await _localizationService.GetLocalizedAsync(category, x => x.MetaDescription),
             MetaTitle = await _localizationService.GetLocalizedAsync(category, x => x.MetaTitle),
@@ -587,12 +591,14 @@ public partial class CatalogModelFactory : ICatalogModelFactory
         model.SubCategories = await (await _categoryService.GetAllCategoriesByParentCategoryIdAsync(category.Id))
             .SelectAwait(async curCategory =>
             {
+                var subCategoryDescription = await _localizationService.GetLocalizedAsync(curCategory, y => y.Description);
                 return new CategoryModel.SubCategoryModel
                 {
                     Id = curCategory.Id,
                     Name = await _localizationService.GetLocalizedAsync(curCategory, y => y.Name),
                     SeName = await _urlRecordService.GetSeNameAsync(curCategory),
-                    Description = await _localizationService.GetLocalizedAsync(curCategory, y => y.Description),
+                    Description = subCategoryDescription,
+                    SanitizedDescription = subCategoryDescription.SanitizeHtml(),
                     PictureModel = await PrepareCategoryPictureModelAsync(curCategory)
                 };
             }).ToListAsync();
@@ -683,11 +689,13 @@ public partial class CatalogModelFactory : ICatalogModelFactory
             var homepageCategories = await _categoryService.GetAllCategoriesDisplayedOnHomepageAsync();
             return await homepageCategories.SelectAwait(async category =>
             {
+                var categoryDescription = await _localizationService.GetLocalizedAsync(category, x => x.Description);
                 var catModel = new CategoryModel
                 {
                     Id = category.Id,
                     Name = await _localizationService.GetLocalizedAsync(category, x => x.Name),
-                    Description = await _localizationService.GetLocalizedAsync(category, x => x.Description),
+                    Description = categoryDescription,
+                    SanitizedDescription = categoryDescription.SanitizeHtml(),
                     MetaKeywords = await _localizationService.GetLocalizedAsync(category, x => x.MetaKeywords),
                     MetaDescription = await _localizationService.GetLocalizedAsync(category, x => x.MetaDescription),
                     MetaTitle = await _localizationService.GetLocalizedAsync(category, x => x.MetaTitle),
@@ -833,11 +841,14 @@ public partial class CatalogModelFactory : ICatalogModelFactory
 
         ArgumentNullException.ThrowIfNull(command);
 
+        var description = await _localizationService.GetLocalizedAsync(manufacturer, x => x.Description);
+
         var model = new ManufacturerModel
         {
             Id = manufacturer.Id,
             Name = await _localizationService.GetLocalizedAsync(manufacturer, x => x.Name),
-            Description = await _localizationService.GetLocalizedAsync(manufacturer, x => x.Description),
+            Description = description,
+            SanitizedDescription = description.SanitizeHtml(),
             MetaKeywords = await _localizationService.GetLocalizedAsync(manufacturer, x => x.MetaKeywords),
             MetaDescription = await _localizationService.GetLocalizedAsync(manufacturer, x => x.MetaDescription),
             MetaTitle = await _localizationService.GetLocalizedAsync(manufacturer, x => x.MetaTitle),
@@ -988,11 +999,14 @@ public partial class CatalogModelFactory : ICatalogModelFactory
         var manufacturers = await _manufacturerService.GetAllManufacturersAsync(storeId: currentStore.Id);
         foreach (var manufacturer in manufacturers)
         {
+            var description = await _localizationService.GetLocalizedAsync(manufacturer, x => x.Description);
+
             var modelMan = new ManufacturerModel
             {
                 Id = manufacturer.Id,
                 Name = await _localizationService.GetLocalizedAsync(manufacturer, x => x.Name),
-                Description = await _localizationService.GetLocalizedAsync(manufacturer, x => x.Description),
+                Description = description,
+                SanitizedDescription = description.SanitizeHtml(),
                 MetaKeywords = await _localizationService.GetLocalizedAsync(manufacturer, x => x.MetaKeywords),
                 MetaDescription = await _localizationService.GetLocalizedAsync(manufacturer, x => x.MetaDescription),
                 MetaTitle = await _localizationService.GetLocalizedAsync(manufacturer, x => x.MetaTitle),
@@ -1072,11 +1086,14 @@ public partial class CatalogModelFactory : ICatalogModelFactory
 
         ArgumentNullException.ThrowIfNull(command);
 
+        var description = await _localizationService.GetLocalizedAsync(vendor, x => x.Description);
+
         var model = new VendorModel
         {
             Id = vendor.Id,
             Name = await _localizationService.GetLocalizedAsync(vendor, x => x.Name),
-            Description = await _localizationService.GetLocalizedAsync(vendor, x => x.Description),
+            Description = description,
+            SanitizedDescription = description.SanitizeHtml(),
             MetaKeywords = await _localizationService.GetLocalizedAsync(vendor, x => x.MetaKeywords),
             MetaDescription = await _localizationService.GetLocalizedAsync(vendor, x => x.MetaDescription),
             MetaTitle = await _localizationService.GetLocalizedAsync(vendor, x => x.MetaTitle),
@@ -1190,11 +1207,13 @@ public partial class CatalogModelFactory : ICatalogModelFactory
         var vendors = await _vendorService.GetAllVendorsAsync();
         foreach (var vendor in vendors)
         {
+            var vendorDescription = await _localizationService.GetLocalizedAsync(vendor, x => x.Description);
             var vendorModel = new VendorModel
             {
                 Id = vendor.Id,
                 Name = await _localizationService.GetLocalizedAsync(vendor, x => x.Name),
-                Description = await _localizationService.GetLocalizedAsync(vendor, x => x.Description),
+                Description = vendorDescription,
+                SanitizedDescription = vendorDescription.SanitizeHtml(),
                 MetaKeywords = await _localizationService.GetLocalizedAsync(vendor, x => x.MetaKeywords),
                 MetaDescription = await _localizationService.GetLocalizedAsync(vendor, x => x.MetaDescription),
                 MetaTitle = await _localizationService.GetLocalizedAsync(vendor, x => x.MetaTitle),

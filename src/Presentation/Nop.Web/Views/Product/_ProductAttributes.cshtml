@@ -16,7 +16,7 @@
                 var controlId = $"{NopCatalogDefaults.ProductAttributePrefix}{attribute.Id}";
                 var textPrompt = !string.IsNullOrEmpty(attribute.TextPrompt) ? attribute.TextPrompt : attribute.Name;
                 var textPromptId = $"{NopCatalogDefaults.ProductAttributePrefix}textprompt_{attribute.Id}";
-                <dt id="@($"{NopCatalogDefaults.ProductAttributePrefix}label_{attribute.Id}")" @(attribute.HasCondition ? Html.Raw("style = \"display: none\"") : null)>
+                <dt id="@($"{NopCatalogDefaults.ProductAttributePrefix}label_{attribute.Id}")" style="@(attribute.HasCondition ? "display: none" : null)">
                     <label id="@textPromptId" class="text-prompt">
                         @textPrompt
                     </label>
@@ -27,16 +27,16 @@
                     @if (!string.IsNullOrEmpty(attribute.Description))
                     {
                         <div class="attribute-description">
-                            @Html.Raw(attribute.Description)
+                            @Html.Raw(attribute.SanitizedDescription)
                         </div>
                     }
                 </dt>
-                <dd id="@($"{NopCatalogDefaults.ProductAttributePrefix}input_{attribute.Id}")" @(attribute.HasCondition ? Html.Raw("style = \"display: none\"") : null)>
+                <dd id="@($"{NopCatalogDefaults.ProductAttributePrefix}input_{attribute.Id}")" style="@(attribute.HasCondition ? "display: none" : null)">
                     @switch (attribute.AttributeControlType)
                     {
                         case AttributeControlType.DropdownList:
                             {
-                                <select data-attr="@(attribute.Id)" name="@(controlId)" id="@(controlId)" aria-labelledby="@textPromptId" @(attribute.Values.Any(value => value.CustomerEntersQty) ? Html.Raw($"onchange=\"showHideDropdownQuantity('{controlId}')\"") : null)>
+                                <select data-attr="@(attribute.Id)" name="@(controlId)" id="@(controlId)" aria-labelledby="@textPromptId" onchange="@(attribute.Values.Any(value => value.CustomerEntersQty) ? $"showHideDropdownQuantity('{controlId}')" : null)">
                                     <option value="0">@T("Products.ProductAttributes.DropdownList.DefaultItem")</option>
                                     @foreach (var attributeValue in attribute.Values)
                                     {
@@ -72,7 +72,7 @@
                                                 attributeValue.CustomerEntersQty ? T("Products.ProductAttributes.PriceAdjustment.PerItem").Text : string.Empty).Text;
                                         <li data-attr-value="@attributeValue.Id">
                                             <input id="@(controlId)_@(attributeValue.Id)" type="radio" name="@(controlId)" value="@attributeValue.Id" checked="@attributeValue.IsPreSelected"
-                                                   @(attribute.Values.Any(value => value.CustomerEntersQty) ? Html.Raw($"onclick=\"showHideRadioQuantity('{controlId}')\"") : null) />
+                                                   onclick="@(attribute.Values.Any(value => value.CustomerEntersQty) ? $"showHideRadioQuantity('{controlId}')" : null)" />
                                             <label for="@(controlId)_@(attributeValue.Id)">@attributeName</label>
 
                                             @if (attributeValue.CustomerEntersQty)
@@ -95,16 +95,16 @@
                         case AttributeControlType.Checkboxes:
                         case AttributeControlType.ReadonlyCheckboxes:
                             {
-                                <ul @(attribute.AttributeControlType == AttributeControlType.Checkboxes ? Html.Raw("data-attr=" + attribute.Id) : null) class="option-list">
+                                <ul data-attr="@(attribute.AttributeControlType == AttributeControlType.Checkboxes ? attribute.Id.ToString() : null)" class="option-list">
                                     @foreach (var attributeValue in attribute.Values)
                                     {
                                         var attributeName = string.IsNullOrEmpty(attributeValue.PriceAdjustment) ?
                                             attributeValue.Name :
                                             T("Products.ProductAttributes.PriceAdjustment", attributeValue.Name, attributeValue.PriceAdjustment,
                                                 attributeValue.CustomerEntersQty ? T("Products.ProductAttributes.PriceAdjustment.PerItem").Text : string.Empty).Text;
-                                        <li @(attribute.AttributeControlType == AttributeControlType.Checkboxes ? Html.Raw("data-attr-value=" + attributeValue.Id) : null)>
-                                            <input id="@(controlId)_@(attributeValue.Id)" type="checkbox" name="@(controlId)" value="@attributeValue.Id" checked="@attributeValue.IsPreSelected" @(attribute.AttributeControlType == AttributeControlType.ReadonlyCheckboxes ? Html.Raw(" disabled=\"disabled\"") : null)
-                                                   @(attributeValue.CustomerEntersQty ? Html.Raw($"onchange=\"showHideCheckboxQuantity('{controlId}_{attributeValue.Id}')\"") : null) />
+                                        <li data-attr-value="@(attribute.AttributeControlType == AttributeControlType.Checkboxes ? attributeValue.Id.ToString() : null)">
+                                            <input id="@(controlId)_@(attributeValue.Id)" type="checkbox" name="@(controlId)" value="@attributeValue.Id" checked="@attributeValue.IsPreSelected" disabled="@(attribute.AttributeControlType == AttributeControlType.ReadonlyCheckboxes ? "disabled" : null)"
+                                                   onchange="@(attributeValue.CustomerEntersQty ? $"showHideCheckboxQuantity('{controlId}_{attributeValue.Id}')" : null)" />
                                             <label for="@(controlId)_@(attributeValue.Id)">@attributeName</label>
 
                                             @if (attributeValue.CustomerEntersQty)
@@ -183,7 +183,7 @@
                                         // Create a FilePond instance
                                         FilePond.create(document.querySelector('#@(controlId)element'), {
                                             credits: false,
-                                            acceptedFileTypes: [@Html.Raw(allowedFileTypes)],
+                                            acceptedFileTypes: @(string.IsNullOrEmpty(allowedFileTypes) ? "[]" : $"[{allowedFileTypes}]"),
                                             allowMultiple: false,
                                             maxFiles: 1,
                                             allowDownloadByUrl: true,
@@ -192,7 +192,7 @@
                                             <text>
                                             files: [
                                                 {
-                                                    source: '@Html.Raw($"{download.Filename ?? download.DownloadGuid.ToString()}{download.Extension}")',
+                                                    source: @Json.Serialize($"{download.Filename ?? download.DownloadGuid.ToString()}{download.Extension}"),
                                                     options: {
                                                         type: 'local',
                                                         metadata: {
@@ -240,13 +240,13 @@
                                         var attributeName = string.IsNullOrEmpty(attributeValue.PriceAdjustment) ?
                                             attributeValue.Name :
                                             T("Products.ProductAttributes.PriceAdjustment", attributeValue.Name, attributeValue.PriceAdjustment, string.Empty).Text;
-                                        <li data-attr-value="@attributeValue.Id" @(attributeValue.IsPreSelected ? @Html.Raw(" class=\"selected-value\"") : null)>
+                                        <li data-attr-value="@attributeValue.Id" class="@(attributeValue.IsPreSelected ? "selected-value" : null)">
                                             <label for="@(controlId)_@(attributeValue.Id)">
                                                 <span class="attribute-square-container" title="@attributeName">
                                                     <span class="attribute-square" style="background-color:@(attributeValue.ColorSquaresRgb);">&nbsp;</span>
                                                 </span>
                                                 <input id="@(controlId)_@(attributeValue.Id)" type="radio" name="@(controlId)" value="@attributeValue.Id" checked="@attributeValue.IsPreSelected"
-                                                       @(attribute.Values.Any(value => value.CustomerEntersQty) ? Html.Raw($"onclick=\"showHideRadioQuantity('{controlId}')\"") : null) />
+                                                       onclick="@(attribute.Values.Any(value => value.CustomerEntersQty) ? $"showHideRadioQuantity('{controlId}')" : null)" />
                                             </label>
                                             <div class="tooltip-container">
                                                 <div class="not-available-text">@T("Products.ProductAttributes.NotAvailable")</div>
@@ -280,13 +280,13 @@
                                         var attributeName = string.IsNullOrEmpty(attributeValue.PriceAdjustment) ?
                                             attributeValue.Name :
                                             T("Products.ProductAttributes.PriceAdjustment", attributeValue.Name, attributeValue.PriceAdjustment, string.Empty).Text;
-                                        <li data-attr-value="@attributeValue.Id" @(attributeValue.IsPreSelected ? @Html.Raw(" class=\"selected-value\"") : null)>
+                                        <li data-attr-value="@attributeValue.Id" class="@(attributeValue.IsPreSelected ? "selected-value" : null)">
                                             <label for="@(controlId)_@(attributeValue.Id)">
                                                 <span class="attribute-square-container">
                                                     <span class="attribute-square" style="background: url('@(attributeValue.ImageSquaresPictureModel.ImageUrl)') 50% 50% no-repeat;">&nbsp;</span>
                                                 </span>
                                                 <input id="@(controlId)_@(attributeValue.Id)" type="radio" name="@(controlId)" value="@attributeValue.Id" checked="@attributeValue.IsPreSelected"
-                                                       @(attribute.Values.Any(value => value.CustomerEntersQty) ? Html.Raw($"onclick=\"showHideRadioQuantity('{controlId}', true)\"") : null) />
+                                                       onclick="@(attribute.Values.Any(value => value.CustomerEntersQty) ? $"showHideRadioQuantity('{controlId}', true)" : null)" />
                                             </label>
                                             <div class="tooltip-container">
                                                 <div class="tooltip-header">@attributeName</div>
@@ -351,7 +351,7 @@
             $(function() {
                 combinationsBehavior_@(Model.Id) = createCombinationsBehavior({
                     contentEl: '[data-productid="@Model.Id"]',
-                    fetchUrl: '@Html.Raw(Url.RouteUrl(NopRouteNames.Ajax.GET_PRODUCT_COMBINATIONS, new { productId = Model.Id }))'
+                    fetchUrl: '@Url.RouteUrl(NopRouteNames.Ajax.GET_PRODUCT_COMBINATIONS, new { productId = Model.Id })'
                 });
                 combinationsBehavior_@(Model.Id).init();
             });
@@ -428,7 +428,7 @@
             function @(attributeChangeHandlerFuncName)() {
                 $.ajax({
                     cache: false,
-                    url: "@Html.Raw(Url.RouteUrl(NopRouteNames.Ajax.PRODUCT_DETAILS_ATTRIBUTE_CHANGE, new { productId = Model.Id, validateAttributeConditions = attributesHaveConditions, loadPicture = attributesHaveAssociatedPictures }))",
+                    url: "@Url.RouteUrl(NopRouteNames.Ajax.PRODUCT_DETAILS_ATTRIBUTE_CHANGE, new { productId = Model.Id, validateAttributeConditions = attributesHaveConditions, loadPicture = attributesHaveAssociatedPictures })",
                     data: $('#product-details-form').serialize(),
                     type: "POST",
                     success: function (data, textStatus, jqXHR) {

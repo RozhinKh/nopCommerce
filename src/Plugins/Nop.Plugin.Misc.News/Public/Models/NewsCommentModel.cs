@@ -14,6 +14,7 @@ public record NewsCommentModel : BaseNopEntityModel
     public string CustomerAvatarUrl { get; set; }
     public string CommentTitle { get; set; }
     public string CommentText { get; set; }
+    public string SanitizedCommentText { get; set; }
     public DateTime CreatedOn { get; set; }
     public bool AllowViewingProfiles { get; set; }
 

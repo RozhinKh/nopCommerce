@@ -76,7 +76,7 @@ function displayJoinedPopupNotifications(notes) {
 
             for (var i = 0; i < messages.length; ++i) {
                 var elem = document.createElement("div");
-                elem.innerHTML = messages[i];
+                elem.textContent = messages[i];
                 elem.classList.add('popup-notification');
                 elem.classList.add(note);
 
@@ -140,7 +140,7 @@ function displayBarNotification(message, messagetype, timeout) {
     for (var i = 0; i < messages.length; i++) {
         var content = document.createElement('p');
         content.classList.add('content');
-        content.innerHTML = messages[i];
+        content.textContent = messages[i];
 
       htmlcode.appendChild(content);
     }

@@ -24,6 +24,7 @@ using Nop.Services.Payments;
 using Nop.Services.Seo;
 using Nop.Services.Shipping;
 using Nop.Services.Vendors;
+using Nop.Web.Extensions;
 using Nop.Web.Infrastructure;
 using Nop.Web.Infrastructure.Cache;
 using Nop.Web.Models.Common;
@@ -545,7 +546,7 @@ public partial class OrderModelFactory : IOrderModelFactory
         model.OrderTotalValue = orderTotalInCustomerCurrency;
 
         //checkout attributes
-        model.CheckoutAttributeInfo = order.CheckoutAttributeDescription;
+        model.CheckoutAttributeInfo = order.CheckoutAttributeDescription.SanitizeHtml();
 
         //order notes
         foreach (var orderNote in (await _orderService.GetOrderNotesByOrderIdAsync(order.Id, true))
@@ -556,7 +557,7 @@ public partial class OrderModelFactory : IOrderModelFactory
             {
                 Id = orderNote.Id,
                 HasDownload = orderNote.DownloadId > 0,
-                Note = _orderService.FormatOrderNoteText(orderNote),
+                Note = _orderService.FormatOrderNoteText(orderNote).SanitizeHtml(),
                 CreatedOn = await _dateTimeHelper.ConvertToUserTimeAsync(orderNote.CreatedOnUtc, DateTimeKind.Utc)
             });
         }
@@ -587,7 +588,7 @@ public partial class OrderModelFactory : IOrderModelFactory
                 ProductName = await _localizationService.GetLocalizedAsync(product, x => x.Name),
                 ProductSeName = await _urlRecordService.GetSeNameAsync(product),
                 Quantity = orderItem.Quantity,
-                AttributeInfo = orderItem.AttributeDescription,
+                AttributeInfo = orderItem.AttributeDescription.SanitizeHtml(),
             };
             //rental info
             if (product.IsRental)
@@ -709,7 +710,7 @@ public partial class OrderModelFactory : IOrderModelFactory
                 ProductId = product.Id,
                 ProductName = await _localizationService.GetLocalizedAsync(product, x => x.Name),
                 ProductSeName = await _urlRecordService.GetSeNameAsync(product),
-                AttributeInfo = orderItem.AttributeDescription,
+                AttributeInfo = orderItem.AttributeDescription.SanitizeHtml(),
                 QuantityOrdered = orderItem.Quantity,
                 QuantityShipped = shipmentItem.Quantity,
             };

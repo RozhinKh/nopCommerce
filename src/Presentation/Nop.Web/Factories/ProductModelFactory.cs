@@ -28,6 +28,7 @@ using Nop.Services.Shipping.Date;
 using Nop.Services.Stores;
 using Nop.Services.Tax;
 using Nop.Services.Vendors;
+using Nop.Web.Extensions;
 using Nop.Web.Infrastructure.Cache;
 using Nop.Web.Models.Catalog;
 using Nop.Web.Models.Common;
@@ -566,18 +567,21 @@ public partial class ProductModelFactory : IProductModelFactory
                 result.Add(model);
             }
 
+            var valueRaw = psa.AttributeType switch
+            {
+                SpecificationAttributeType.Option => WebUtility.HtmlEncode(await _localizationService.GetLocalizedAsync(option, x => x.Name)),
+                SpecificationAttributeType.CustomText => WebUtility.HtmlEncode(await _localizationService.GetLocalizedAsync(psa, x => x.CustomValue)),
+                SpecificationAttributeType.CustomHtmlText => await _localizationService.GetLocalizedAsync(psa, x => x.CustomValue),
+                SpecificationAttributeType.Hyperlink => $"<a href='{psa.CustomValue}' target='_blank'>{psa.CustomValue}</a>",
+                _ => null
+            };
+
             var value = new ProductSpecificationAttributeValueModel
             {
                 AttributeTypeId = psa.AttributeTypeId,
                 ColorSquaresRgb = option.ColorSquaresRgb,
-                ValueRaw = psa.AttributeType switch
-                {
-                    SpecificationAttributeType.Option => WebUtility.HtmlEncode(await _localizationService.GetLocalizedAsync(option, x => x.Name)),
-                    SpecificationAttributeType.CustomText => WebUtility.HtmlEncode(await _localizationService.GetLocalizedAsync(psa, x => x.CustomValue)),
-                    SpecificationAttributeType.CustomHtmlText => await _localizationService.GetLocalizedAsync(psa, x => x.CustomValue),
-                    SpecificationAttributeType.Hyperlink => $"<a href='{psa.CustomValue}' target='_blank'>{psa.CustomValue}</a>",
-                    _ => null
-                }
+                ValueRaw = valueRaw,
+                SanitizedValueRaw = valueRaw.SanitizeHtml()
             };
 
             model.Values.Add(value);
@@ -910,6 +914,7 @@ public partial class ProductModelFactory : IProductModelFactory
         foreach (var attribute in productAttributeMapping)
         {
             var productAttribute = await _productAttributeService.GetProductAttributeByIdAsync(attribute.ProductAttributeId);
+            var description = await _localizationService.GetLocalizedAsync(productAttribute, x => x.Description);
 
             var attributeModel = new ProductDetailsModel.ProductAttributeModel
             {
@@ -917,7 +922,8 @@ public partial class ProductModelFactory : IProductModelFactory
                 ProductId = product.Id,
                 ProductAttributeId = attribute.ProductAttributeId,
                 Name = await _localizationService.GetLocalizedAsync(productAttribute, x => x.Name),
-                Description = await _localizationService.GetLocalizedAsync(productAttribute, x => x.Description),
+                Description = description,
+                SanitizedDescription = description.SanitizeHtml(),
                 TextPrompt = await _localizationService.GetLocalizedAsync(attribute, x => x.TextPrompt),
                 IsRequired = attribute.IsRequired,
                 AttributeControlType = attribute.AttributeControlType,
@@ -1332,12 +1338,17 @@ public partial class ProductModelFactory : IProductModelFactory
         var models = new List<ProductOverviewModel>();
         foreach (var product in products)
         {
+            var shortDescription = await _localizationService.GetLocalizedAsync(product, x => x.ShortDescription);
+            var fullDescription = await _localizationService.GetLocalizedAsync(product, x => x.FullDescription);
+
             var model = new ProductOverviewModel
             {
                 Id = product.Id,
                 Name = await _localizationService.GetLocalizedAsync(product, x => x.Name),
-                ShortDescription = await _localizationService.GetLocalizedAsync(product, x => x.ShortDescription),
-                FullDescription = await _localizationService.GetLocalizedAsync(product, x => x.FullDescription),
+                ShortDescription = shortDescription,
+                FullDescription = fullDescription,
+                SanitizedShortDescription = shortDescription.SanitizeHtml(),
+                SanitizedFullDescription = fullDescription.SanitizeHtml(),
                 SeName = await _urlRecordService.GetSeNameAsync(product),
                 Sku = product.Sku,
                 ProductType = product.ProductType,
@@ -1441,12 +1452,17 @@ public partial class ProductModelFactory : IProductModelFactory
         ArgumentNullException.ThrowIfNull(product);
 
         //standard properties
+        var shortDescription = await _localizationService.GetLocalizedAsync(product, x => x.ShortDescription);
+        var fullDescription = await _localizationService.GetLocalizedAsync(product, x => x.FullDescription);
+
         var model = new ProductDetailsModel
         {
             Id = product.Id,
             Name = await _localizationService.GetLocalizedAsync(product, x => x.Name),
-            ShortDescription = await _localizationService.GetLocalizedAsync(product, x => x.ShortDescription),
-            FullDescription = await _localizationService.GetLocalizedAsync(product, x => x.FullDescription),
+            ShortDescription = shortDescription,
+            FullDescription = fullDescription,
+            SanitizedShortDescription = shortDescription.SanitizeHtml(),
+            SanitizedFullDescription = fullDescription.SanitizeHtml(),
             MetaKeywords = await _localizationService.GetLocalizedAsync(product, x => x.MetaKeywords),
             MetaDescription = await _localizationService.GetLocalizedAsync(product, x => x.MetaDescription),
             MetaTitle = await _localizationService.GetLocalizedAsync(product, x => x.MetaTitle),

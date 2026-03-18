@@ -29,6 +29,7 @@ using Nop.Services.Shipping;
 using Nop.Services.Stores;
 using Nop.Services.Tax;
 using Nop.Services.Vendors;
+using Nop.Web.Extensions;
 using Nop.Web.Infrastructure.Cache;
 using Nop.Web.Models.Common;
 using Nop.Web.Models.Media;
@@ -395,7 +396,7 @@ public partial class ShoppingCartModelFactory : IShoppingCartModelFactory
             ProductName = await _localizationService.GetLocalizedAsync(product, x => x.Name),
             ProductSeName = await _urlRecordService.GetSeNameAsync(product),
             Quantity = sci.Quantity,
-            AttributeInfo = await _productAttributeFormatter.FormatAttributesAsync(product, sci.AttributesXml),
+            AttributeInfo = (await _productAttributeFormatter.FormatAttributesAsync(product, sci.AttributesXml)).SanitizeHtml(),
         };
 
         //allow editing?
@@ -541,7 +542,7 @@ public partial class ShoppingCartModelFactory : IShoppingCartModelFactory
             ProductName = await _localizationService.GetLocalizedAsync(product, x => x.Name),
             ProductSeName = await _urlRecordService.GetSeNameAsync(product),
             Quantity = sci.Quantity,
-            AttributeInfo = await _productAttributeFormatter.FormatAttributesAsync(product, sci.AttributesXml),
+            AttributeInfo = (await _productAttributeFormatter.FormatAttributesAsync(product, sci.AttributesXml)).SanitizeHtml(),
         };
 
         //allow editing?
@@ -1168,7 +1169,7 @@ public partial class ShoppingCartModelFactory : IShoppingCartModelFactory
         var checkoutAttributesXml = await _genericAttributeService.GetAttributeAsync<string>(customer,
             NopCustomerDefaults.CheckoutAttributes, store.Id);
 
-        return await _checkoutAttributeFormatter.FormatAttributesAsync(checkoutAttributesXml, customer);
+        return (await _checkoutAttributeFormatter.FormatAttributesAsync(checkoutAttributesXml, customer)).SanitizeHtml();
     }
 
     /// <summary>

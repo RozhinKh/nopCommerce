@@ -40,7 +40,7 @@
         @if (!string.IsNullOrWhiteSpace(Model.Description))
         {
             <div class="manufacturer-description">
-                @Html.Raw(Model.Description)
+                @Html.Raw(Model.SanitizedDescription)
             </div>
         }
         @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ManufacturerDetailsBeforeFeaturedProducts, additionalData = Model })
@@ -66,7 +66,7 @@
         @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ManufacturerDetailsBeforeProductList, additionalData = Model })
         @{
             var catalogProductsViewData = new ViewDataDictionary(ViewData);
-            catalogProductsViewData["fetchUrl"] = Html.Raw(Url.RouteUrl(NopRouteNames.Ajax.GET_MANUFACTURER_PRODUCTS, new { manufacturerId = Model.Id }));
+            catalogProductsViewData["fetchUrl"] = Url.RouteUrl(NopRouteNames.Ajax.GET_MANUFACTURER_PRODUCTS, new { manufacturerId = Model.Id });
         }
         @await Html.PartialAsync("_CatalogProducts", Model.CatalogProductsModel, catalogProductsViewData)
         @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ManufacturerDetailsBottom, additionalData = Model })

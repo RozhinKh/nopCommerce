@@ -378,10 +378,12 @@ public partial class HomeModelFactory : IHomeModelFactory
             for (var i = 0; i < rssData.Items.Count; i++)
             {
                 var item = rssData.Items.ElementAt(i);
+                var summary = XmlHelper.XmlDecode(item.Content?.Value ?? string.Empty);
                 var newsItem = new NopCommerceNewsDetailsModel
                 {
                     Title = item.TitleText,
-                    Summary = XmlHelper.XmlDecode(item.Content?.Value ?? string.Empty),
+                    Summary = summary,
+                    SanitizedSummary = summary.SanitizeHtml(),
                     Url = item.Url.OriginalString,
                     PublishDate = item.PublishDate
                 };

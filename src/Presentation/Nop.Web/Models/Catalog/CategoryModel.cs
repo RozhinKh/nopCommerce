@@ -17,6 +17,7 @@ public partial record CategoryModel : BaseNopEntityModel, IMetaTagsSupportedMode
 
     public string Name { get; set; }
     public string Description { get; set; }
+    public string SanitizedDescription { get; set; }
     public string MetaKeywords { get; set; }
     public string MetaDescription { get; set; }
     public string MetaTitle { get; set; }
@@ -49,6 +50,8 @@ public partial record CategoryModel : BaseNopEntityModel, IMetaTagsSupportedMode
         public string SeName { get; set; }
 
         public string Description { get; set; }
+
+        public string SanitizedDescription { get. set; }
 
         public PictureModel PictureModel { get; set; }
     }

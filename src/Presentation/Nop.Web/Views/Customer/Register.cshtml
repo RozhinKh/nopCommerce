@@ -1,6 +1,5 @@
 @model RegisterModel
 @using Nop.Web.Models.Customer;
-@using Newtonsoft.Json
 @{
     Layout = "~/Views/Shared/_ColumnsOne.cshtml";
 
@@ -368,7 +367,7 @@
                             }
                             else {
                                 //just show validation errors, dont post
-                                alert(@Html.Raw(JsonConvert.SerializeObject(T("Account.Fields.AcceptPrivacyPolicy.Required").Text)));
+                                alert(@Json.Serialize(T("Account.Fields.AcceptPrivacyPolicy.Required").Text));
                                 return false;
                             }
                         });

@@ -118,19 +118,19 @@
                                     @if (!string.IsNullOrEmpty(item.AttributeInfo))
                                     {
                                         <div class="attributes">
-                                            @Html.Raw(item.AttributeInfo)
+                                            @item.AttributeInfo
                                         </div>
                                     }
                                     @if (!string.IsNullOrEmpty(item.RecurringInfo))
                                     {
                                         <div class="recurring-info">
-                                            @Html.Raw(item.RecurringInfo)
+                                            @item.RecurringInfo
                                         </div>
                                     }
                                     @if (!string.IsNullOrEmpty(item.RentalInfo))
                                     {
                                         <div class="rental-info">
-                                            @Html.Raw(item.RentalInfo)
+                                            @item.RentalInfo
                                         </div>
                                     }
                                     @if (Model.IsEditable && item.AllowItemEditing)

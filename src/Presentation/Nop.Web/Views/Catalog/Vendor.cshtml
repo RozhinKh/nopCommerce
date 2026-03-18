@@ -39,7 +39,7 @@
         @if (!string.IsNullOrWhiteSpace(Model.Description))
         {
             <div class="vendor-description">
-                @Html.Raw(Model.Description)
+                @Html.Raw(Model.SanitizedDescription)
             </div>
         }
         @*contact vendor*@
@@ -58,7 +58,7 @@
         @{
             var catalogProductsViewData = new ViewDataDictionary(ViewData)
             {
-                ["fetchUrl"] = Html.Raw(Url.RouteUrl(NopRouteNames.Ajax.GET_VENDOR_PRODUCTS, new { vendorId = Model.Id }))
+                ["fetchUrl"] = Url.RouteUrl(NopRouteNames.Ajax.GET_VENDOR_PRODUCTS, new { vendorId = Model.Id })
             };
         }
         @await Html.PartialAsync("_CatalogProducts", Model.CatalogProductsModel, catalogProductsViewData)

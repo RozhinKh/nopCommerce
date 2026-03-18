@@ -37,6 +37,68 @@ public partial class MsSqlNopDataProvider : BaseDataProvider, INopDataProvider
         return new SqlConnection(connectionString);
     }
 
+    /// <summary>
+    /// Validates the database name to prevent SQL injection
+    /// </summary>
+    /// <param name="databaseName">Database name to validate</param>
+    /// <exception cref="ArgumentException">Thrown when database name is invalid</exception>
+    protected virtual void ValidateDatabaseName(string databaseName)
+    {
+        if (string.IsNullOrWhiteSpace(databaseName))
+            throw new ArgumentException("Database name cannot be empty.", nameof(databaseName));
+
+        // SQL Server max database name length is 128 characters
+        if (databaseName.Length > 128)
+            throw new ArgumentException("Database name cannot exceed 128 characters.", nameof(databaseName));
+
+        // Allow only alphanumeric characters, underscores, and hyphens
+        // This is a strict validation to prevent SQL injection
+        if (!System.Text.RegularExpressions.Regex.IsMatch(databaseName, @"^[a-zA-Z0-9_-]+$"))
+            throw new ArgumentException("Database name contains invalid characters. Only alphanumeric characters, underscores, and hyphens are allowed.", nameof(databaseName));
+    }
+
+    /// <summary>
+    /// Validates and sanitizes file path to prevent SQL injection and path traversal attacks
+    /// </summary>
+    /// <param name="filePath">File path to validate</param>
+    /// <exception cref="ArgumentException">Thrown when file path is invalid</exception>
+    protected virtual void ValidateFilePath(string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath))
+            throw new ArgumentException("File path cannot be empty.", nameof(filePath));
+
+        // Check for null bytes
+        if (filePath.Contains('\0'))
+            throw new ArgumentException("File path contains invalid characters.", nameof(filePath));
+
+        // Prevent path traversal attacks - check for .. sequences
+        if (filePath.Contains(".."))
+            throw new ArgumentException("File path cannot contain relative path sequences.", nameof(filePath));
+
+        // Ensure absolute path (Windows: starts with drive letter, Linux/UNC: starts with / or \\)
+        var isAbsolutePath = (filePath.Length >= 3 && char.IsLetter(filePath[0]) && filePath[1] == ':' && (filePath[2] == '\\' || filePath[2] == '/')) ||
+                            filePath.StartsWith('/') ||
+                            filePath.StartsWith("\\\\");
+
+        if (!isAbsolutePath)
+            throw new ArgumentException("File path must be an absolute path.", nameof(filePath));
+
+        // Reasonable length limit
+        if (filePath.Length > 260) // MAX_PATH on Windows
+            throw new ArgumentException("File path is too long.", nameof(filePath));
+    }
+
+    /// <summary>
+    /// Escapes a string value for use in SQL queries by replacing single quotes
+    /// </summary>
+    /// <param name="value">Value to escape</param>
+    /// <returns>Escaped value safe for SQL string literals</returns>
+    protected virtual string EscapeSqlString(string value)
+    {
+        // Replace single quotes with two single quotes (SQL Server escaping)
+        return value.Replace("'", "''");
+    }
+
     #endregion
 
     #region Methods
@@ -191,9 +253,16 @@ public partial class MsSqlNopDataProvider : BaseDataProvider, INopDataProvider
     /// <returns>A task that represents the asynchronous operation</returns>
     public virtual async Task BackupDatabaseAsync(string fileName)
     {
+        // Validate inputs to prevent SQL injection
+        var databaseName = GetConnectionStringBuilder().InitialCatalog;
+        ValidateDatabaseName(databaseName);
+        ValidateFilePath(fileName);
+
         using var currentConnection = CreateDataConnection();
         
-        var commandText = $"BACKUP DATABASE [{GetConnectionStringBuilder().InitialCatalog}] TO DISK = '{fileName}' WITH FORMAT";
+        // After validation, database name is safe to use with square brackets
+        // File path is escaped to prevent SQL injection
+        var commandText = $"BACKUP DATABASE [{databaseName}] TO DISK = '{EscapeSqlString(fileName)}' WITH FORMAT";
         await currentConnection.ExecuteAsync(commandText);
     }
 
@@ -204,23 +273,29 @@ public partial class MsSqlNopDataProvider : BaseDataProvider, INopDataProvider
     /// <returns>A task that represents the asynchronous operation</returns>
     public virtual async Task RestoreDatabaseAsync(string backupFileName)
     {
+        // Validate inputs to prevent SQL injection
+        var databaseName = GetConnectionStringBuilder().InitialCatalog;
+        ValidateDatabaseName(databaseName);
+        ValidateFilePath(backupFileName);
+
         using var currentConnection = CreateDataConnection();
-        var commandText = string.Format(
-            "DECLARE @ErrorMessage NVARCHAR(4000)\n" +
-            "ALTER DATABASE [{0}] SET OFFLINE WITH ROLLBACK IMMEDIATE\n" +
-            "BEGIN TRY\n" +
-            "RESTORE DATABASE [{0}] FROM DISK = '{1}' WITH REPLACE\n" +
-            "END TRY\n" +
-            "BEGIN CATCH\n" +
-            "SET @ErrorMessage = ERROR_MESSAGE()\n" +
-            "END CATCH\n" +
-            "ALTER DATABASE [{0}] SET MULTI_USER WITH ROLLBACK IMMEDIATE\n" +
-            "IF (@ErrorMessage is not NULL)\n" +
-            "BEGIN\n" +
-            "RAISERROR (@ErrorMessage, 16, 1)\n" +
-            "END",
-            GetConnectionStringBuilder().InitialCatalog,
-            backupFileName);
+        
+        // After validation, database name is safe to use with square brackets
+        // File path is escaped to prevent SQL injection
+        var escapedFileName = EscapeSqlString(backupFileName);
+        var commandText = $@"DECLARE @ErrorMessage NVARCHAR(4000)
+ALTER DATABASE [{databaseName}] SET OFFLINE WITH ROLLBACK IMMEDIATE
+BEGIN TRY
+RESTORE DATABASE [{databaseName}] FROM DISK = '{escapedFileName}' WITH REPLACE
+END TRY
+BEGIN CATCH
+SET @ErrorMessage = ERROR_MESSAGE()
+END CATCH
+ALTER DATABASE [{databaseName}] SET MULTI_USER WITH ROLLBACK IMMEDIATE
+IF (@ErrorMessage is not NULL)
+BEGIN
+RAISERROR (@ErrorMessage, 16, 1)
+END";
 
         await currentConnection.ExecuteAsync(commandText);
     }
@@ -257,8 +332,14 @@ public partial class MsSqlNopDataProvider : BaseDataProvider, INopDataProvider
     /// <returns>A task that represents the asynchronous operation</returns>
     public virtual async Task ShrinkDatabaseAsync()
     {
+        // Validate database name to prevent SQL injection
+        var databaseName = GetConnectionStringBuilder().InitialCatalog;
+        ValidateDatabaseName(databaseName);
+
         using var currentConnection = CreateDataConnection();
-        await currentConnection.ExecuteAsync($"DBCC SHRINKDATABASE ([{GetConnectionStringBuilder().InitialCatalog}]);");
+        
+        // After validation, database name is safe to use with square brackets
+        await currentConnection.ExecuteAsync($"DBCC SHRINKDATABASE ([{databaseName}]);");
     }
 
     /// <summary>
@@ -371,8 +452,15 @@ public partial class MsSqlNopDataProvider : BaseDataProvider, INopDataProvider
     /// </returns>
     public virtual Task<string> GetDataBaseCollationAsync()
     {
+        // Validate database name to prevent SQL injection
         var builder = GetConnectionStringBuilder();
-        return GetSqlStringValueAsync($"SELECT CONVERT (varchar(256), DATABASEPROPERTYEX('{builder.InitialCatalog}','collation'));");
+        var databaseName = builder.InitialCatalog;
+        ValidateDatabaseName(databaseName);
+        
+        // Escape database name for safe use in SQL string literal
+        var escapedDatabaseName = EscapeSqlString(databaseName);
+        
+        return GetSqlStringValueAsync($"SELECT CONVERT (varchar(256), DATABASEPROPERTYEX('{escapedDatabaseName}','collation'));");
     }
 
     #endregion

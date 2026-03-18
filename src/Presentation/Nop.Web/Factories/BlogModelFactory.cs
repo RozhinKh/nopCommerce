@@ -10,6 +10,7 @@ using Nop.Services.Customers;
 using Nop.Services.Helpers;
 using Nop.Services.Media;
 using Nop.Services.Seo;
+using Nop.Web.Extensions;
 using Nop.Web.Infrastructure.Cache;
 using Nop.Web.Models.Blogs;
 
@@ -93,7 +94,9 @@ public partial class BlogModelFactory : IBlogModelFactory
         model.SeName = await _urlRecordService.GetSeNameAsync(blogPost, blogPost.LanguageId, ensureTwoPublishedLanguages: false);
         model.Title = blogPost.Title;
         model.Body = blogPost.Body;
+        model.SanitizedBody = blogPost.Body.SanitizeHtml();
         model.BodyOverview = blogPost.BodyOverview;
+        model.SanitizedBodyOverview = blogPost.BodyOverview.SanitizeHtml();
         model.AllowComments = blogPost.AllowComments;
 
         model.PreventNotRegisteredUsersToLeaveComments =
@@ -285,6 +288,7 @@ public partial class BlogModelFactory : IBlogModelFactory
             CustomerId = blogComment.CustomerId,
             CustomerName = await _customerService.FormatUsernameAsync(customer),
             CommentText = blogComment.CommentText,
+            SanitizedCommentText = blogComment.CommentText.SanitizeHtml(),
             CreatedOn = await _dateTimeHelper.ConvertToUserTimeAsync(blogComment.CreatedOnUtc, DateTimeKind.Utc),
             AllowViewingProfiles = _customerSettings.AllowViewingProfiles && customer != null && !await _customerService.IsGuestAsync(customer)
         };

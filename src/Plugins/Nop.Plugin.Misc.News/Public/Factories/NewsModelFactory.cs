@@ -11,6 +11,7 @@ using Nop.Services.Customers;
 using Nop.Services.Helpers;
 using Nop.Services.Media;
 using Nop.Services.Seo;
+using Nop.Web.Extensions;
 
 namespace Nop.Plugin.Misc.News.Public.Factories;
 
@@ -95,7 +96,9 @@ public class NewsModelFactory
         model.SeName = await _urlRecordService.GetSeNameAsync(newsItem, newsItem.LanguageId, ensureTwoPublishedLanguages: false);
         model.Title = newsItem.Title;
         model.Short = newsItem.Short;
+        model.SanitizedShort = newsItem.Short.SanitizeHtml();
         model.Full = newsItem.Full;
+        model.SanitizedFull = newsItem.Full.SanitizeHtml();
         model.AllowComments = newsItem.AllowComments;
 
         model.PreventNotRegisteredUsersToLeaveComments =
@@ -217,6 +220,7 @@ public class NewsModelFactory
             CustomerName = await _customerService.FormatUsernameAsync(customer),
             CommentTitle = newsComment.CommentTitle,
             CommentText = newsComment.CommentText,
+            SanitizedCommentText = newsComment.CommentText.SanitizeHtml(),
             CreatedOn = await _dateTimeHelper.ConvertToUserTimeAsync(newsComment.CreatedOnUtc, DateTimeKind.Utc),
             AllowViewingProfiles = _customerSettings.AllowViewingProfiles && newsComment.CustomerId != 0 && !await _customerService.IsGuestAsync(customer),
         };

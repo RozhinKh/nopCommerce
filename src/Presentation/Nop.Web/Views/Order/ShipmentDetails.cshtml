@@ -188,13 +188,13 @@
                                         @if (!string.IsNullOrEmpty(item.AttributeInfo))
                                         {
                                             <div class="attributes">
-                                                @Html.Raw(item.AttributeInfo)
+                                                @item.AttributeInfo
                                             </div>
                                         }
                                         @if (!string.IsNullOrEmpty(item.RentalInfo))
                                         {
                                             <div class="rental-info">
-                                                @Html.Raw(item.RentalInfo)
+                                                @item.RentalInfo
                                             </div>
                                         }
                                     </td>

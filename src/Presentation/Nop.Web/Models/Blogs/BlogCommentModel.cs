@@ -12,6 +12,8 @@ public partial record BlogCommentModel : BaseNopEntityModel
 
     public string CommentText { get; set; }
 
+    public string SanitizedCommentText { get; set; }
+
     public DateTime CreatedOn { get; set; }
 
     public bool AllowViewingProfiles { get; set; }

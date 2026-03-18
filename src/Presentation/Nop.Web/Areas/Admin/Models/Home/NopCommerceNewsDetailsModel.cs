@@ -15,6 +15,8 @@ public partial record NopCommerceNewsDetailsModel : BaseNopModel
 
     public string Summary { get; set; }
 
+    public string SanitizedSummary { get; set; }
+
     public DateTimeOffset PublishDate { get; set; }
 
     #endregion
