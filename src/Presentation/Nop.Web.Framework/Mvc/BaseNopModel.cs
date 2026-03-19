@@ -1,12 +1,11 @@
-﻿using System.Collections.Generic;
-using System.Web.Mvc;
+using System.Collections.Generic;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Nop.Web.Framework.Mvc
 {
     /// <summary>
     /// Base nopCommerce model
     /// </summary>
-    [ModelBinder(typeof(NopModelBinder))]
     public partial class BaseNopModel
     {
         public BaseNopModel()
@@ -15,7 +14,11 @@ namespace Nop.Web.Framework.Mvc
             PostInitialize();
         }
 
-        public virtual void BindModel(ControllerContext controllerContext, ModelBindingContext bindingContext)
+        /// <summary>
+        /// Called when the model is being bound (ASP.NET Core version)
+        /// </summary>
+        /// <param name="bindingContext">The model binding context</param>
+        public virtual void BindModel(ModelBindingContext bindingContext)
         {
         }
 

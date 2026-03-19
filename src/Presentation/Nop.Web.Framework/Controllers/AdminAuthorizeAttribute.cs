@@ -1,14 +1,15 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Web.Mvc;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Nop.Core.Infrastructure;
 using Nop.Services.Security;
 
 namespace Nop.Web.Framework.Controllers
 {
     [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class, Inherited=true, AllowMultiple=true)]
-    public class AdminAuthorizeAttribute : FilterAttribute, IAuthorizationFilter
+    public class AdminAuthorizeAttribute : Attribute, IAuthorizationFilter
     {
         private readonly bool _dontValidate;
 
@@ -23,9 +24,9 @@ namespace Nop.Web.Framework.Controllers
             this._dontValidate = dontValidate;
         }
 
-        private void HandleUnauthorizedRequest(AuthorizationContext filterContext)
+        private void HandleUnauthorizedRequest(AuthorizationFilterContext filterContext)
         {
-            filterContext.Result = new HttpUnauthorizedResult();
+            filterContext.Result = new UnauthorizedResult();
         }
 
         private IEnumerable<AdminAuthorizeAttribute> GetAdminAuthorizeAttributes(ActionDescriptor descriptor)
@@ -35,7 +36,7 @@ namespace Nop.Web.Framework.Controllers
                 .OfType<AdminAuthorizeAttribute>();
         }
 
-        private bool IsAdminPageRequested(AuthorizationContext filterContext)
+        private bool IsAdminPageRequested(AuthorizationFilterContext filterContext)
         {
             var adminAttributes = GetAdminAuthorizeAttributes(filterContext.ActionDescriptor);
             if (adminAttributes != null && adminAttributes.Any())
@@ -43,16 +44,13 @@ namespace Nop.Web.Framework.Controllers
             return false;
         }
 
-        public void OnAuthorization(AuthorizationContext filterContext)
+        public void OnAuthorization(AuthorizationFilterContext filterContext)
         {
             if (_dontValidate)
                 return;
 
             if (filterContext == null)
                 throw new ArgumentNullException("filterContext");
-
-            if (OutputCacheAttribute.IsChildActionCacheActive(filterContext))
-                throw new InvalidOperationException("You cannot use [AdminAuthorize] attribute when a child action cache is active");
 
             if (IsAdminPageRequested(filterContext))
             {

@@ -1,19 +1,16 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Nop.Core.Plugins;
 using Nop.Services.Tests.Directory;
 using Nop.Services.Tests.Discounts;
 using Nop.Services.Tests.Payments;
 using Nop.Services.Tests.Shipping;
 using Nop.Services.Tests.Tax;
-using NUnit.Framework;
 
 namespace Nop.Services.Tests
 {
-    [TestFixture]
     public abstract class ServiceTest
     {
-        [SetUp]
-        public void SetUp()
+        public ServiceTest()
         {
             //init plugins
             InitPlugins();

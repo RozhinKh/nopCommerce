@@ -1,27 +1,16 @@
-﻿using System.Security.Principal;
-using NUnit.Framework;
-using Rhino.Mocks;
+using System;
+using System.Security.Principal;
 
 namespace Nop.Tests
 {
-    public abstract class TestsBase
+    public abstract class TestsBase : IDisposable
     {
-        protected MockRepository mocks;
-
-        [SetUp]
-        public virtual void SetUp()
+        public TestsBase()
         {
-            mocks = new MockRepository();
         }
 
-        [TearDown]
-        public virtual void TearDown()
+        public virtual void Dispose()
         {
-            if (mocks != null)
-            {
-                mocks.ReplayAll();
-                mocks.VerifyAll();
-            }
         }
 
         protected static IPrincipal CreatePrincipal(string name, params string[] roles)

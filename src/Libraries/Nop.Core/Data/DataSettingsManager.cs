@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
+using Microsoft.Extensions.Configuration;
 
 namespace Nop.Core.Data
 {
@@ -11,6 +12,23 @@ namespace Nop.Core.Data
     {
         protected const char separator = ':';
         protected const string filename = "Settings.txt";
+        
+        private IConfiguration _configuration;
+        
+        /// <summary>
+        /// Ctor
+        /// </summary>
+        public DataSettingsManager()
+        {
+        }
+        
+        /// <summary>
+        /// Ctor with IConfiguration
+        /// </summary>
+        public DataSettingsManager(IConfiguration configuration)
+        {
+            _configuration = configuration;
+        }
                
         /// <summary>
         /// Parse settings
@@ -78,12 +96,27 @@ namespace Nop.Core.Data
         }
 
         /// <summary>
-        /// Load settings
+        /// Load settings from file or from IConfiguration (appsettings.json)
         /// </summary>
         /// <param name="filePath">File path; pass null to use default settings file path</param>
         /// <returns></returns>
         public virtual DataSettings LoadSettings(string filePath = null)
         {
+            // First, try to load from IConfiguration (appsettings.json) if available
+            if (_configuration != null)
+            {
+                var connectionString = _configuration.GetConnectionString("DefaultConnection");
+                if (!String.IsNullOrEmpty(connectionString))
+                {
+                    return new DataSettings
+                    {
+                        DataProvider = "sqlserver",  // Default to SQL Server provider
+                        DataConnectionString = connectionString
+                    };
+                }
+            }
+
+            // Fall back to file-based configuration for backward compatibility
             if (String.IsNullOrEmpty(filePath))
             {
                 filePath = Path.Combine(CommonHelper.MapPath("~/App_Data/"), filename);

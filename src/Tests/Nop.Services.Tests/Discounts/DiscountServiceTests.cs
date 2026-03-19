@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using Moq;
 using Nop.Core;
 using Nop.Core.Caching;
 using Nop.Core.Data;
@@ -14,28 +15,27 @@ using Nop.Services.Events;
 using Nop.Services.Localization;
 using Nop.Tests;
 using NUnit.Framework;
-using Rhino.Mocks;
 
 namespace Nop.Services.Tests.Discounts
 {
     [TestFixture]
     public class DiscountServiceTests : ServiceTest
     {
-        private IRepository<Discount> _discountRepo;
-        private IRepository<DiscountRequirement> _discountRequirementRepo;
-        private IRepository<DiscountUsageHistory> _discountUsageHistoryRepo;
-        private IEventPublisher _eventPublisher;
-        private IGenericAttributeService _genericAttributeService;
-        private ILocalizationService _localizationService;
-        private ICategoryService _categoryService;
+        private Mock<IRepository<Discount>> _discountRepoMock;
+        private Mock<IRepository<DiscountRequirement>> _discountRequirementRepoMock;
+        private Mock<IRepository<DiscountUsageHistory>> _discountUsageHistoryRepoMock;
+        private Mock<IEventPublisher> _eventPublisherMock;
+        private Mock<IGenericAttributeService> _genericAttributeServiceMock;
+        private Mock<ILocalizationService> _localizationServiceMock;
+        private Mock<ICategoryService> _categoryServiceMock;
         private IDiscountService _discountService;
-        private IStoreContext _storeContext;
+        private Mock<IStoreContext> _storeContextMock;
         private IWorkContext _workContext;
 
         [SetUp]
         public new void SetUp()
         {
-            _discountRepo = MockRepository.GenerateMock<IRepository<Discount>>();
+            _discountRepoMock = new Mock<IRepository<Discount>>();
             var discount1 = new Discount
             {
                 Id = 1,
@@ -61,26 +61,26 @@ namespace Nop.Services.Tests.Discounts
                 LimitationTimes = 3,
             };
 
-            _discountRepo.Expect(x => x.Table).Return(new List<Discount> { discount1, discount2 }.AsQueryable());
+            _discountRepoMock.Setup(x => x.Table).Returns(new List<Discount> { discount1, discount2 }.AsQueryable());
 
-            _eventPublisher = MockRepository.GenerateMock<IEventPublisher>();
-            _eventPublisher.Expect(x => x.Publish(Arg<object>.Is.Anything));
+            _eventPublisherMock = new Mock<IEventPublisher>();
+            _eventPublisherMock.Setup(x => x.Publish(It.IsAny<object>()));
 
-            _storeContext = MockRepository.GenerateMock<IStoreContext>();
+            _storeContextMock = new Mock<IStoreContext>();
             _workContext = null;
 
             var cacheManager = new NopNullCache();
-            _discountRequirementRepo = MockRepository.GenerateMock<IRepository<DiscountRequirement>>();
-            _discountRequirementRepo.Expect(x => x.Table).Return(new List<DiscountRequirement>().AsQueryable());
+            _discountRequirementRepoMock = new Mock<IRepository<DiscountRequirement>>();
+            _discountRequirementRepoMock.Setup(x => x.Table).Returns(new List<DiscountRequirement>().AsQueryable());
 
-            _discountUsageHistoryRepo = MockRepository.GenerateMock<IRepository<DiscountUsageHistory>>();
+            _discountUsageHistoryRepoMock = new Mock<IRepository<DiscountUsageHistory>>();
             var pluginFinder = new PluginFinder();
-            _genericAttributeService = MockRepository.GenerateMock<IGenericAttributeService>();
-            _localizationService = MockRepository.GenerateMock<ILocalizationService>();
-            _categoryService = MockRepository.GenerateMock<ICategoryService>();
-            _discountService = new DiscountService(cacheManager, _discountRepo, _discountRequirementRepo,
-                _discountUsageHistoryRepo, _storeContext,
-                _localizationService, _categoryService, pluginFinder, _eventPublisher, _workContext);
+            _genericAttributeServiceMock = new Mock<IGenericAttributeService>();
+            _localizationServiceMock = new Mock<ILocalizationService>();
+            _categoryServiceMock = new Mock<ICategoryService>();
+            _discountService = new DiscountService(cacheManager, _discountRepoMock.Object, _discountRequirementRepoMock.Object,
+                _discountUsageHistoryRepoMock.Object, _storeContextMock.Object,
+                _localizationServiceMock.Object, _categoryServiceMock.Object, pluginFinder, _eventPublisherMock.Object, _workContext);
         }
 
         [Test]

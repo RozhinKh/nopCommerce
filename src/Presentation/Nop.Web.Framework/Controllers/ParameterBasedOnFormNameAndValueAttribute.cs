@@ -1,10 +1,11 @@
-﻿using System;
-using System.Web.Mvc;
+using System;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace Nop.Web.Framework.Controllers
 {
     [AttributeUsage(AttributeTargets.Method, AllowMultiple = true)] 
-    public class ParameterBasedOnFormNameAndValueAttribute : FilterAttribute, IActionFilter
+    public class ParameterBasedOnFormNameAndValueAttribute : Attribute, IAsyncActionFilter
     {
         private readonly string _name;
         private readonly string _value;
@@ -17,15 +18,13 @@ namespace Nop.Web.Framework.Controllers
             this._actionParameterName = actionParameterName;
         }
 
-        public void OnActionExecuted(ActionExecutedContext filterContext)
+        public async Task OnActionExecutionAsync(ActionExecutingContext filterContext, ActionExecutionDelegate next)
         {
-        }
-
-        public void OnActionExecuting(ActionExecutingContext filterContext)
-        {
-            var formValue = filterContext.RequestContext.HttpContext.Request.Form[_name];
+            var formValue = filterContext.HttpContext.Request.Form[_name];
             filterContext.ActionParameters[_actionParameterName] = !string.IsNullOrEmpty(formValue) &&
-                                                                   formValue.ToLower().Equals(_value.ToLower());
+                                                                   formValue.ToString().ToLower().Equals(_value.ToLower());
+            
+            await next();
         }
     }
 }

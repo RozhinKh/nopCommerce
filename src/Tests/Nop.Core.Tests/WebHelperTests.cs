@@ -1,18 +1,17 @@
-﻿using System.Collections.Specialized;
+using System.Collections.Specialized;
 using System.Web;
 using Nop.Core.Fakes;
 using Nop.Tests;
-using NUnit.Framework;
+using Xunit;
 
 namespace Nop.Core.Tests
 {
-    [TestFixture]
     public class WebHelperTests
     {
         private HttpContextBase _httpContext;
         private IWebHelper _webHelper;
 
-        [Test]
+        [Fact]
         public void Can_get_serverVariables()
         {
             var serverVariables = new NameValueCollection();
@@ -25,7 +24,7 @@ namespace Nop.Core.Tests
             _webHelper.ServerVariables("Key3").ShouldEqual("");
         }
 
-        [Test]
+        [Fact]
         public void Can_get_storeHost_without_ssl()
         {
             var serverVariables = new NameValueCollection();
@@ -35,7 +34,7 @@ namespace Nop.Core.Tests
             _webHelper.GetStoreHost(false).ShouldEqual("http://www.example.com/");
         }
 
-        [Test]
+        [Fact]
         public void Can_get_storeHost_with_ssl()
         {
             var serverVariables = new NameValueCollection();
@@ -45,7 +44,7 @@ namespace Nop.Core.Tests
             _webHelper.GetStoreHost(true).ShouldEqual("https://www.example.com/");
         }
 
-        [Test]
+        [Fact]
         public void Can_get_storeLocation_without_ssl()
         {
             var serverVariables = new NameValueCollection();
@@ -55,7 +54,7 @@ namespace Nop.Core.Tests
             _webHelper.GetStoreLocation(false).ShouldEqual("http://www.example.com/");
         }
 
-        [Test]
+        [Fact]
         public void Can_get_storeLocation_with_ssl()
         {
             var serverVariables = new NameValueCollection();
@@ -65,7 +64,7 @@ namespace Nop.Core.Tests
             _webHelper.GetStoreLocation(true).ShouldEqual("https://www.example.com/");
         }
 
-        [Test]
+        [Fact]
         public void Can_get_storeLocation_in_virtual_directory()
         {
             var serverVariables = new NameValueCollection();
@@ -75,7 +74,7 @@ namespace Nop.Core.Tests
             _webHelper.GetStoreLocation(false).ShouldEqual("http://www.example.com/nopcommercepath/");
         }
 
-        [Test]
+        [Fact]
         public void Get_storeLocation_should_return_lowerCased_result()
         {
             var serverVariables = new NameValueCollection();
@@ -85,7 +84,7 @@ namespace Nop.Core.Tests
             _webHelper.GetStoreLocation(false).ShouldEqual("http://www.example.com/");
         }
         
-        [Test]
+        [Fact]
         public void Can_get_queryString()
         {
             var queryStringParams = new NameValueCollection();
@@ -98,7 +97,7 @@ namespace Nop.Core.Tests
             _webHelper.QueryString<string>("Key3").ShouldEqual(null);
         }
         
-        [Test]
+        [Fact]
         public void Can_remove_queryString()
         {
             _httpContext = new FakeHttpContext("~/", "GET", null, null, null, null, null, null);
@@ -114,7 +113,7 @@ namespace Nop.Core.Tests
                 .ShouldEqual("http://www.example.com/?param1=value1&param2=value2");
         }
 
-        [Test]
+        [Fact]
         public void Can_remove_queryString_should_return_lowerCased_result()
         {
             _httpContext = new FakeHttpContext("~/", "GET", null, null, null, null, null, null);
@@ -123,7 +122,7 @@ namespace Nop.Core.Tests
                 .ShouldEqual("http://www.example.com/?param2=value2");
         }
 
-        [Test]
+        [Fact]
         public void Can_remove_queryString_should_ignore_input_parameter_case()
         {
             _httpContext = new FakeHttpContext("~/", "GET", null, null, null, null, null, null);
@@ -132,7 +131,7 @@ namespace Nop.Core.Tests
                 .ShouldEqual("http://www.example.com/?param2=value2");
         }
 
-        [Test]
+        [Fact]
         public void Can_modify_queryString()
         {
             _httpContext = new FakeHttpContext("~/", "GET", null, null, null, null, null, null);
@@ -148,7 +147,7 @@ namespace Nop.Core.Tests
                 .ShouldEqual("http://www.example.com/?param1=value1&param2=value2&param3=value3");
         }
 
-        [Test]
+        [Fact]
         public void Can_modify_queryString_with_anchor()
         {
             _httpContext = new FakeHttpContext("~/", "GET", null, null, null, null, null, null);
@@ -157,7 +156,7 @@ namespace Nop.Core.Tests
                 .ShouldEqual("http://www.example.com/?param1=value3&param2=value2#test");
         }
 
-        [Test]
+        [Fact]
         public void Can_modify_queryString_new_anchor_should_remove_previous_one()
         {
             _httpContext = new FakeHttpContext("~/", "GET", null, null, null, null, null, null);

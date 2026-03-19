@@ -1,5 +1,6 @@
-﻿using System;
-using System.Web.Mvc;
+using System;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Nop.Core;
 using Nop.Core.Data;
 using Nop.Core.Domain.Customers;
@@ -8,27 +9,35 @@ using Nop.Services.Common;
 
 namespace Nop.Web.Framework
 {
-    public class StoreLastVisitedPageAttribute : ActionFilterAttribute
+    public class StoreLastVisitedPageAttribute : IAsyncActionFilter
     {
-        public override void OnActionExecuting(ActionExecutingContext filterContext)
+        public async Task OnActionExecutionAsync(ActionExecutingContext filterContext, ActionExecutionDelegate next)
         {
             if (!DataSettingsHelper.DatabaseIsInstalled())
+            {
+                await next();
                 return;
+            }
 
             if (filterContext == null || filterContext.HttpContext == null || filterContext.HttpContext.Request == null)
+            {
+                await next();
                 return;
-
-            //don't apply filter to child methods
-            if (filterContext.IsChildAction)
-                return;
+            }
 
             //only GET requests
-            if (!String.Equals(filterContext.HttpContext.Request.HttpMethod, "GET", StringComparison.OrdinalIgnoreCase))
+            if (!String.Equals(filterContext.HttpContext.Request.Method, "GET", StringComparison.OrdinalIgnoreCase))
+            {
+                await next();
                 return;
+            }
 
             var customerSettings = EngineContext.Current.Resolve<CustomerSettings>();
             if (!customerSettings.StoreLastVisitedPage)
+            {
+                await next();
                 return;
+            }
 
             var webHelper = EngineContext.Current.Resolve<IWebHelper>();
             var pageUrl = webHelper.GetThisPageUrl(true);
@@ -43,6 +52,8 @@ namespace Nop.Web.Framework
                     genericAttributeService.SaveAttribute(workContext.CurrentCustomer, SystemCustomerAttributeNames.LastVisitedPage, pageUrl);
                 }
             }
+
+            await next();
         }
     }
 }

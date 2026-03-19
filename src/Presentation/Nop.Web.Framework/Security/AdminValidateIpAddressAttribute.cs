@@ -1,27 +1,30 @@
-﻿using System;
+using System;
 using System.Linq;
-using System.Web;
-using System.Web.Mvc;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Nop.Core;
 using Nop.Core.Domain.Security;
 using Nop.Core.Infrastructure;
 
 namespace Nop.Web.Framework.Security
 {
-    public class AdminValidateIpAddressAttribute : ActionFilterAttribute
+    public class AdminValidateIpAddressAttribute : IAsyncActionFilter
     {
-        public override void OnActionExecuting(ActionExecutingContext filterContext)
+        public async Task OnActionExecutionAsync(ActionExecutingContext filterContext, ActionExecutionDelegate next)
         {
             if (filterContext == null || filterContext.HttpContext == null)
+            {
+                await next();
                 return;
+            }
 
-            HttpRequestBase request = filterContext.HttpContext.Request;
+            var request = filterContext.HttpContext.Request;
             if (request == null)
+            {
+                await next();
                 return;
+            }
 
-            //don't apply filter to child methods
-            if (filterContext.IsChildAction)
-                return;
             bool ok = false;
             var ipAddresses = EngineContext.Current.Resolve<SecuritySettings>().AdminAreaAllowedIpAddresses;
             if (ipAddresses != null && ipAddresses.Any())
@@ -48,10 +51,13 @@ namespace Nop.Web.Framework.Security
                 if (!thisPageUrl.StartsWith(string.Format("{0}admin/security/accessdenied", webHelper.GetStoreLocation()), StringComparison.InvariantCultureIgnoreCase))
                 {
                     //redirect to 'Access denied' page
-                    filterContext.Result = new RedirectResult(webHelper.GetStoreLocation() + "admin/security/accessdenied");
+                    filterContext.Result = new Microsoft.AspNetCore.Mvc.RedirectResult(webHelper.GetStoreLocation() + "admin/security/accessdenied");
                     //filterContext.Result = RedirectToAction("AccessDenied", "Security");
+                    return;
                 }
             }
+
+            await next();
         }
     }
 }

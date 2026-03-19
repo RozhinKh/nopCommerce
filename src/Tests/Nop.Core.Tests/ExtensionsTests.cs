@@ -1,12 +1,11 @@
-﻿using Nop.Tests;
-using NUnit.Framework;
+using Nop.Tests;
+using Xunit;
 
 namespace Nop.Core.Tests
 {
-    [TestFixture]
     public class ExtensionsTests
     {
-        [Test]
+        [Fact]
         public void Can_check_IsNullOrDefault()
         {
             int? x1 = null;
@@ -20,6 +19,3 @@ namespace Nop.Core.Tests
         }
     }
 }
-
-
-

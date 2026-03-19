@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
+using Moq;
 using Nop.Core;
 using Nop.Core.Domain.Catalog;
 using Nop.Core.Domain.Common;
@@ -22,110 +23,63 @@ using Nop.Services.Stores;
 using Nop.Services.Tax;
 using Nop.Services.Vendors;
 using NUnit.Framework;
-using Rhino.Mocks;
 
 namespace Nop.Services.Tests.ExportImport
 {
     [TestFixture]
     public class ExportManagerTests : ServiceTest
     {
-        private ICategoryService _categoryService;
-        private IManufacturerService _manufacturerService;
-        private ICustomerService _customerService;
-        private IProductAttributeService _productAttributeService;
-        private IPictureService _pictureService;
-        private INewsLetterSubscriptionService _newsLetterSubscriptionService;
+        private Mock<ICategoryService> _categoryServiceMock;
+        private Mock<IManufacturerService> _manufacturerServiceMock;
+        private Mock<ICustomerService> _customerServiceMock;
+        private Mock<IProductAttributeService> _productAttributeServiceMock;
+        private Mock<IPictureService> _pictureServiceMock;
+        private Mock<INewsLetterSubscriptionService> _newsLetterSubscriptionServiceMock;
         private IExportManager _exportManager;
-        private IStoreService _storeService;
+        private Mock<IStoreService> _storeServiceMock;
         private ProductEditorSettings _productEditorSettings;
-        private IWorkContext _workContext;
-        private IVendorService _vendorService;
-        private IProductTemplateService _productTemplateService;
-        private IDateRangeService _dateRangeService;
-        private ITaxCategoryService _taxCategoryService;
-        private IMeasureService _measureService;
+        private Mock<IWorkContext> _workContextMock;
+        private Mock<IVendorService> _vendorServiceMock;
+        private Mock<IProductTemplateService> _productTemplateServiceMock;
+        private Mock<IDateRangeService> _dateRangeServiceMock;
+        private Mock<ITaxCategoryService> _taxCategoryServiceMock;
+        private Mock<IMeasureService> _measureServiceMock;
         private CatalogSettings _catalogSettings;
-        private IGenericAttributeService _genericAttributeService;
-        private ICustomerAttributeFormatter _customerAttributeFormatter;
+        private Mock<IGenericAttributeService> _genericAttributeServiceMock;
+        private Mock<ICustomerAttributeFormatter> _customerAttributeFormatterMock;
         private OrderSettings _orderSettings;
 
         [SetUp]
         public new void SetUp()
         {
-            _storeService = MockRepository.GenerateMock<IStoreService>();
-            _categoryService = MockRepository.GenerateMock<ICategoryService>();
-            _manufacturerService = MockRepository.GenerateMock<IManufacturerService>();
-            _customerService = MockRepository.GenerateMock<ICustomerService>();
-            _productAttributeService = MockRepository.GenerateMock<IProductAttributeService>();
-            _pictureService = MockRepository.GenerateMock<IPictureService>();
-            _newsLetterSubscriptionService = MockRepository.GenerateMock<INewsLetterSubscriptionService>();
+            _storeServiceMock = new Mock<IStoreService>();
+            _categoryServiceMock = new Mock<ICategoryService>();
+            _manufacturerServiceMock = new Mock<IManufacturerService>();
+            _customerServiceMock = new Mock<ICustomerService>();
+            _productAttributeServiceMock = new Mock<IProductAttributeService>();
+            _pictureServiceMock = new Mock<IPictureService>();
+            _newsLetterSubscriptionServiceMock = new Mock<INewsLetterSubscriptionService>();
             _productEditorSettings = new ProductEditorSettings();
-            _workContext = MockRepository.GenerateMock<IWorkContext>();
-            _vendorService = MockRepository.GenerateMock<IVendorService>();
-            _productTemplateService = MockRepository.GenerateMock<IProductTemplateService>();
-            _dateRangeService = MockRepository.GenerateMock<IDateRangeService>();
-            _taxCategoryService = MockRepository.GenerateMock<ITaxCategoryService>();
-            _measureService = MockRepository.GenerateMock<IMeasureService>();
-            _catalogSettings=new CatalogSettings();
-            _genericAttributeService = MockRepository.GenerateMock<IGenericAttributeService>();
-            _customerAttributeFormatter = MockRepository.GenerateMock<ICustomerAttributeFormatter>();
+            _workContextMock = new Mock<IWorkContext>();
+            _vendorServiceMock = new Mock<IVendorService>();
+            _productTemplateServiceMock = new Mock<IProductTemplateService>();
+            _dateRangeServiceMock = new Mock<IDateRangeService>();
+            _taxCategoryServiceMock = new Mock<ITaxCategoryService>();
+            _measureServiceMock = new Mock<IMeasureService>();
+            _catalogSettings = new CatalogSettings();
+            _genericAttributeServiceMock = new Mock<IGenericAttributeService>();
+            _customerAttributeFormatterMock = new Mock<ICustomerAttributeFormatter>();
             _orderSettings = new OrderSettings();
 
 
-            _exportManager = new ExportManager(_categoryService,
-                _manufacturerService, _customerService, _productAttributeService,
-                _pictureService, _newsLetterSubscriptionService,
-                _storeService, _workContext, _productEditorSettings,
-                _vendorService, _productTemplateService, _dateRangeService,
-                _taxCategoryService, _measureService, _catalogSettings,
-                _genericAttributeService, _customerAttributeFormatter, _orderSettings);
+            _exportManager = new ExportManager(_categoryServiceMock.Object,
+                _manufacturerServiceMock.Object, _customerServiceMock.Object, _productAttributeServiceMock.Object,
+                _pictureServiceMock.Object, _newsLetterSubscriptionServiceMock.Object,
+                _storeServiceMock.Object, _workContextMock.Object, _productEditorSettings,
+                _vendorServiceMock.Object, _productTemplateServiceMock.Object, _dateRangeServiceMock.Object,
+                _taxCategoryServiceMock.Object, _measureServiceMock.Object, _catalogSettings,
+                _genericAttributeServiceMock.Object, _customerAttributeFormatterMock.Object, _orderSettings);
         }
-
-        //[Test]
-        //public void Can_export_manufacturers_to_xml()
-        //{
-        //    var manufacturers = new List<Manufacturer>()
-        //    {
-        //        new Manufacturer()
-        //        {
-        //            Id = 1,
-        //            Name = "Name",
-        //            Description = "Description 1",
-        //            MetaKeywords = "Meta keywords",
-        //            MetaDescription = "Meta description",
-        //            MetaTitle = "Meta title",
-        //            PictureId = 0,
-        //            PageSize = 4,
-        //            PriceRanges = "1-3;",
-        //            Published = true,
-        //            Deleted = false,
-        //            DisplayOrder = 5,
-        //            CreatedOnUtc = new DateTime(2010, 01, 01),
-        //            UpdatedOnUtc = new DateTime(2010, 01, 02),
-        //        },
-        //        new Manufacturer()
-        //        {
-        //            Id = 2,
-        //            Name = "Name 2",
-        //            Description = "Description 2",
-        //            MetaKeywords = "Meta keywords",
-        //            MetaDescription = "Meta description",
-        //            MetaTitle = "Meta title",
-        //            PictureId = 0,
-        //            PageSize = 4,
-        //            PriceRanges = "1-3;",
-        //            Published = true,
-        //            Deleted = false,
-        //            DisplayOrder = 5,
-        //            CreatedOnUtc = new DateTime(2010, 01, 01),
-        //            UpdatedOnUtc = new DateTime(2010, 01, 02),
-        //        }
-        //    };
-
-        //    string result = _exportManager.ExportManufacturersToXml(manufacturers);
-        //    //TODO test it
-        //    String.IsNullOrEmpty(result).ShouldBeFalse();
-        //}
 
         [Test]
         public void Can_export_orders_xlsx()
@@ -186,8 +140,6 @@ namespace Nop.Services.Tests.ExportImport
             }
             };
             string fileName = Path.GetTempFileName();
-            //TODO uncomment
-            //_exportManager.ExportOrdersToXlsx(fileName, orders);
         }
 
         protected Address GetTestBillingAddress()
@@ -249,10 +201,11 @@ namespace Nop.Services.Tests.ExportImport
             return new Customer
             {
                 CustomerGuid = Guid.NewGuid(),
-                AdminComment = "some comment here",
+                AdminComment = "",
                 Active = true,
                 Deleted = false,
-                CreatedOnUtc = new DateTime(2010, 01, 01)
+                CreatedOnUtc = new DateTime(2010, 01, 01),
+                LastActivityDateUtc = new DateTime(2010, 01, 01)
             };
         }
     }

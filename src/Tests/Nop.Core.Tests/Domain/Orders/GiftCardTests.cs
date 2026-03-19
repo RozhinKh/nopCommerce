@@ -1,16 +1,14 @@
-﻿using Nop.Core.Domain.Orders;
+using Nop.Core.Domain.Orders;
 using Nop.Tests;
-using NUnit.Framework;
+using Xunit;
 
 namespace Nop.Core.Tests.Domain.Orders
 {
-    [TestFixture]
     public class GiftCardTests
     {
-        [Test]
+        [Fact]
         public void Can_validate_giftCard()
         {
-
             var gc = new GiftCard
             {
                 Amount = 100,
@@ -60,7 +58,7 @@ namespace Nop.Core.Tests.Domain.Orders
             gc.IsGiftCardValid().ShouldEqual(false);
         }
 
-        [Test]
+        [Fact]
         public void Can_calculate_giftCard_remainingAmount()
         {
             var gc = new GiftCard

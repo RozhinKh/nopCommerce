@@ -1,118 +1,127 @@
-﻿using System;
+using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Security.Principal;
-using System.Web;
-using System.Web.SessionState;
+using Microsoft.AspNetCore.Http;
 
 namespace Nop.Core.Fakes
 {
-    public class FakeHttpContext : HttpContextBase
+    /// <summary>
+    /// Fake HTTP context for testing purposes.
+    /// In ASP.NET Core, this is a simplified implementation.
+    /// </summary>
+    public class FakeHttpContext : HttpContext
     {
-        private readonly HttpCookieCollection _cookies;
         private readonly NameValueCollection _formParams;
         private IPrincipal _principal;
         private readonly NameValueCollection _queryStringParams;
         private readonly string _relativeUrl;
         private readonly string _method;
-        private readonly SessionStateItemCollection _sessionItems;
+        private readonly Dictionary<string, object> _sessionItems;
         private readonly NameValueCollection _serverVariables;
-        private HttpResponseBase _response;
-        private HttpRequestBase _request;
+        private HttpResponse _response;
+        private HttpRequest _request;
         private readonly IDictionary _items;
 
-        public static FakeHttpContext Root()
-        {
-            return new FakeHttpContext("~/");
-        }
-
-        public FakeHttpContext(string relativeUrl, string method)
-            : this(relativeUrl, method, null, null, null, null, null, null)
-        {
-        }
-
-        public FakeHttpContext(string relativeUrl)
-            : this(relativeUrl, null, null, null, null, null, null)
+        public FakeHttpContext(string relativeUrl, string method = null)
+            : this(relativeUrl, method, null, null, null, null, null)
         {
         }
 
         public FakeHttpContext(string relativeUrl,
             IPrincipal principal, NameValueCollection formParams,
-            NameValueCollection queryStringParams, HttpCookieCollection cookies,
-            SessionStateItemCollection sessionItems, NameValueCollection serverVariables)
-            : this(relativeUrl, null, principal, formParams, queryStringParams, cookies, sessionItems, serverVariables)
+            NameValueCollection queryStringParams, Dictionary<string, object> sessionItems, 
+            NameValueCollection serverVariables)
+            : this(relativeUrl, null, principal, formParams, queryStringParams, sessionItems, serverVariables)
         {
         }
 
         public FakeHttpContext(string relativeUrl, string method,
             IPrincipal principal, NameValueCollection formParams,
-            NameValueCollection queryStringParams, HttpCookieCollection cookies,
-            SessionStateItemCollection sessionItems, NameValueCollection serverVariables)
+            NameValueCollection queryStringParams, Dictionary<string, object> sessionItems, 
+            NameValueCollection serverVariables)
         {
             _relativeUrl = relativeUrl;
             _method = method;
             _principal = principal;
             _formParams = formParams;
             _queryStringParams = queryStringParams;
-            _cookies = cookies;
             _sessionItems = sessionItems;
             _serverVariables = serverVariables;
 
             _items = new Hashtable();
         }
 
-        public override HttpRequestBase Request
+        public static FakeHttpContext Root()
+        {
+            return new FakeHttpContext("~/");
+        }
+
+        /// <summary>
+        /// Gets or sets the HTTP request.
+        /// </summary>
+        public override HttpRequest Request
         {
             get
             {
-                return _request ??
-                       new FakeHttpRequest(_relativeUrl, _method, _formParams, _queryStringParams, _cookies, _serverVariables);
+                return _request ?? new FakeHttpRequest(_relativeUrl, _method, _formParams, _queryStringParams, _serverVariables);
             }
+            set { _request = value; }
         }
 
-        public void SetRequest(HttpRequestBase request)
-        {
-            _request = request;
-        }
-
-        public override HttpResponseBase Response
+        /// <summary>
+        /// Gets or sets the HTTP response.
+        /// </summary>
+        public override HttpResponse Response
         {
             get
             {
                 return _response ?? new FakeHttpResponse();
             }
+            set { _response = value; }
         }
 
-        public void SetResponse(HttpResponseBase response)
-        {
-            _response = response;
-        }
-
-        public override IPrincipal User
-        {
-            get { return _principal; }
-            set { _principal = value; }
-        }
-
-        public override HttpSessionStateBase Session
-        {
-            get { return new FakeHttpSessionState(_sessionItems); }
-        }
-
-        public override IDictionary Items
+        /// <summary>
+        /// Gets or sets the user.
+        /// </summary>
+        public override System.Security.Claims.ClaimsPrincipal User
         {
             get
             {
-                return _items;
+                return _principal as System.Security.Claims.ClaimsPrincipal;
+            }
+            set
+            {
+                if (value is IPrincipal principal)
+                    _principal = principal;
             }
         }
 
+        /// <summary>
+        /// Gets items collection.
+        /// </summary>
+        public override IDictionary Items => _items;
 
-        public override bool SkipAuthorization { get; set; }
+        /// <summary>
+        /// Gets the request context.
+        /// </summary>
+        public Dictionary<string, object> Session => _sessionItems;
 
-        public override object GetService(Type serviceType)
+        /// <summary>
+        /// Abort response.
+        /// </summary>
+        public override void Abort()
         {
-            return null;
+            // Fake implementation
+        }
+
+        /// <summary>
+        /// Dispose.
+        /// </summary>
+        public override void Dispose()
+        {
+            base.Dispose();
         }
     }
 }

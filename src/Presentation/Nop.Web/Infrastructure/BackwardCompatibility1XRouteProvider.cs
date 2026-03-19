@@ -1,77 +1,106 @@
-﻿using System.Web.Mvc;
-using System.Web.Routing;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
 using Nop.Core.Configuration;
 using Nop.Core.Infrastructure;
 using Nop.Web.Framework.Mvc.Routes;
 
 namespace Nop.Web.Infrastructure
 {
-    //Routes used for backward compatibility with 1.x versions of nopCommerce
+    /// <summary>
+    /// Routes used for backward compatibility with 1.x versions of nopCommerce
+    /// Converted to ASP.NET Core endpoint routing
+    /// </summary>
     public partial class BackwardCompatibility1XRouteProvider : IRouteProvider
     {
-        public void RegisterRoutes(RouteCollection routes)
+        public void RegisterRoutes(IEndpointRouteBuilder endpointRouteBuilder)
         {
             var config = EngineContext.Current.Resolve<NopConfig>();
             if (!config.SupportPreviousNopcommerceVersions)
                 return;
 
-            //all old aspx URLs
-            routes.MapRoute("", "{oldfilename}.aspx",
-                            new { controller = "BackwardCompatibility1X", action = "GeneralRedirect" },
-                            new[] { "Nop.Web.Controllers" });
+            // All old .aspx URLs
+            endpointRouteBuilder.MapControllerRoute(
+                name: "BackwardCompatibility1X_GeneralRedirect",
+                pattern: "{oldfilename}.aspx",
+                defaults: new { controller = "BackwardCompatibility1X", action = "GeneralRedirect" }
+            );
             
-            //products
-            routes.MapRoute("", "products/{id}.aspx",
-                            new { controller = "BackwardCompatibility1X", action = "RedirectProduct"},
-                            new[] { "Nop.Web.Controllers" });
+            // Products
+            endpointRouteBuilder.MapControllerRoute(
+                name: "BackwardCompatibility1X_RedirectProduct",
+                pattern: "products/{id}.aspx",
+                defaults: new { controller = "BackwardCompatibility1X", action = "RedirectProduct" }
+            );
             
-            //categories
-            routes.MapRoute("", "category/{id}.aspx",
-                            new { controller = "BackwardCompatibility1X", action = "RedirectCategory" },
-                            new[] { "Nop.Web.Controllers" });
+            // Categories
+            endpointRouteBuilder.MapControllerRoute(
+                name: "BackwardCompatibility1X_RedirectCategory",
+                pattern: "category/{id}.aspx",
+                defaults: new { controller = "BackwardCompatibility1X", action = "RedirectCategory" }
+            );
 
-            //manufacturers
-            routes.MapRoute("", "manufacturer/{id}.aspx",
-                            new { controller = "BackwardCompatibility1X", action = "RedirectManufacturer" },
-                            new[] { "Nop.Web.Controllers" });
+            // Manufacturers
+            endpointRouteBuilder.MapControllerRoute(
+                name: "BackwardCompatibility1X_RedirectManufacturer",
+                pattern: "manufacturer/{id}.aspx",
+                defaults: new { controller = "BackwardCompatibility1X", action = "RedirectManufacturer" }
+            );
 
-            //product tags
-            routes.MapRoute("", "producttag/{id}.aspx",
-                            new { controller = "BackwardCompatibility1X", action = "RedirectProductTag" },
-                            new[] { "Nop.Web.Controllers" });
+            // Product tags
+            endpointRouteBuilder.MapControllerRoute(
+                name: "BackwardCompatibility1X_RedirectProductTag",
+                pattern: "producttag/{id}.aspx",
+                defaults: new { controller = "BackwardCompatibility1X", action = "RedirectProductTag" }
+            );
 
-            //news
-            routes.MapRoute("", "news/{id}.aspx",
-                            new { controller = "BackwardCompatibility1X", action = "RedirectNewsItem" },
-                            new[] { "Nop.Web.Controllers" });
+            // News
+            endpointRouteBuilder.MapControllerRoute(
+                name: "BackwardCompatibility1X_RedirectNewsItem",
+                pattern: "news/{id}.aspx",
+                defaults: new { controller = "BackwardCompatibility1X", action = "RedirectNewsItem" }
+            );
 
-            //blog posts
-            routes.MapRoute("", "blog/{id}.aspx",
-                            new { controller = "BackwardCompatibility1X", action = "RedirectBlogPost" },
-                            new[] { "Nop.Web.Controllers" });
+            // Blog posts
+            endpointRouteBuilder.MapControllerRoute(
+                name: "BackwardCompatibility1X_RedirectBlogPost",
+                pattern: "blog/{id}.aspx",
+                defaults: new { controller = "BackwardCompatibility1X", action = "RedirectBlogPost" }
+            );
 
-            //topics
-            routes.MapRoute("", "topic/{id}.aspx",
-                            new { controller = "BackwardCompatibility1X", action = "RedirectTopic" },
-                            new[] { "Nop.Web.Controllers" });
+            // Topics
+            endpointRouteBuilder.MapControllerRoute(
+                name: "BackwardCompatibility1X_RedirectTopic",
+                pattern: "topic/{id}.aspx",
+                defaults: new { controller = "BackwardCompatibility1X", action = "RedirectTopic" }
+            );
 
-            //forums
-            routes.MapRoute("", "boards/fg/{id}.aspx",
-                            new { controller = "BackwardCompatibility1X", action = "RedirectForumGroup" },
-                            new[] { "Nop.Web.Controllers" });
-            routes.MapRoute("", "boards/f/{id}.aspx",
-                            new { controller = "BackwardCompatibility1X", action = "RedirectForum" },
-                            new[] { "Nop.Web.Controllers" });
-            routes.MapRoute("", "boards/t/{id}.aspx",
-                            new { controller = "BackwardCompatibility1X", action = "RedirectForumTopic" },
-                            new[] { "Nop.Web.Controllers" });
+            // Forums - forum group
+            endpointRouteBuilder.MapControllerRoute(
+                name: "BackwardCompatibility1X_RedirectForumGroup",
+                pattern: "boards/fg/{id}.aspx",
+                defaults: new { controller = "BackwardCompatibility1X", action = "RedirectForumGroup" }
+            );
+
+            // Forums - forum
+            endpointRouteBuilder.MapControllerRoute(
+                name: "BackwardCompatibility1X_RedirectForum",
+                pattern: "boards/f/{id}.aspx",
+                defaults: new { controller = "BackwardCompatibility1X", action = "RedirectForum" }
+            );
+
+            // Forums - forum topic
+            endpointRouteBuilder.MapControllerRoute(
+                name: "BackwardCompatibility1X_RedirectForumTopic",
+                pattern: "boards/t/{id}.aspx",
+                defaults: new { controller = "BackwardCompatibility1X", action = "RedirectForumTopic" }
+            );
         }
 
         public int Priority
         {
             get
             {
-                //register it after all other IRouteProvider are processed
+                // Register it after all other IRouteProvider are processed
                 return -1000;
             }
         }

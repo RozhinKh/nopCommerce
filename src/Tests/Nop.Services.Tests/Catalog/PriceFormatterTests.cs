@@ -1,9 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
 using Autofac;
+using Moq;
 using Nop.Core;
 using Nop.Core.Caching;
 using Nop.Core.Data;
@@ -19,19 +20,18 @@ using Nop.Services.Localization;
 using Nop.Services.Stores;
 using Nop.Tests;
 using NUnit.Framework;
-using Rhino.Mocks;
 
 namespace Nop.Services.Tests.Catalog
 {
     [TestFixture]
     public class PriceFormatterTests : ServiceTest
     {
-        private IRepository<Currency> _currencyRepo;
-        private IStoreMappingService _storeMappingService;
+        private Mock<IRepository<Currency>> _currencyRepoMock;
+        private Mock<IStoreMappingService> _storeMappingServiceMock;
         private ICurrencyService _currencyService;
         private CurrencySettings _currencySettings;
-        private IWorkContext _workContext;
-        private ILocalizationService _localizationService;
+        private Mock<IWorkContext> _workContextMock;
+        private Mock<ILocalizationService> _localizationServiceMock;
         private TaxSettings _taxSettings;
         private IPriceFormatter _priceFormatter;
         
@@ -40,8 +40,8 @@ namespace Nop.Services.Tests.Catalog
         {
             var cacheManager = new NopNullCache();
 
-            _workContext = MockRepository.GenerateMock<IWorkContext>();
-            _workContext.Expect(w => w.WorkingCurrency).Return(new Currency { RoundingType = RoundingType.Rounding001 });
+            _workContextMock = new Mock<IWorkContext>();
+            _workContextMock.Setup(w => w.WorkingCurrency).Returns(new Currency { RoundingType = RoundingType.Rounding001 });
 
             _currencySettings = new CurrencySettings();
             var currency1 = new Currency
@@ -68,30 +68,30 @@ namespace Nop.Services.Tests.Catalog
                 CreatedOnUtc = DateTime.UtcNow,
                 UpdatedOnUtc= DateTime.UtcNow
             };            
-            _currencyRepo = MockRepository.GenerateMock<IRepository<Currency>>();
-            _currencyRepo.Expect(x => x.Table).Return(new List<Currency> { currency1, currency2 }.AsQueryable());
+            _currencyRepoMock = new Mock<IRepository<Currency>>();
+            _currencyRepoMock.Setup(x => x.Table).Returns(new List<Currency> { currency1, currency2 }.AsQueryable());
 
-            _storeMappingService = MockRepository.GenerateMock<IStoreMappingService>();
+            _storeMappingServiceMock = new Mock<IStoreMappingService>();
 
             var pluginFinder = new PluginFinder();
-            _currencyService = new CurrencyService(cacheManager, _currencyRepo, _storeMappingService,
+            _currencyService = new CurrencyService(cacheManager, _currencyRepoMock.Object, _storeMappingServiceMock.Object,
                 _currencySettings, pluginFinder, null);
 
             _taxSettings = new TaxSettings();
 
-            _localizationService = MockRepository.GenerateMock<ILocalizationService>();
-            _localizationService.Expect(x => x.GetResource("Products.InclTaxSuffix", 1, false)).Return("{0} incl tax");
-            _localizationService.Expect(x => x.GetResource("Products.ExclTaxSuffix", 1, false)).Return("{0} excl tax");
+            _localizationServiceMock = new Mock<ILocalizationService>();
+            _localizationServiceMock.Setup(x => x.GetResource("Products.InclTaxSuffix", 1, false)).Returns("{0} incl tax");
+            _localizationServiceMock.Setup(x => x.GetResource("Products.ExclTaxSuffix", 1, false)).Returns("{0} excl tax");
             
-            _priceFormatter = new PriceFormatter(_workContext, _currencyService,_localizationService, 
+            _priceFormatter = new PriceFormatter(_workContextMock.Object, _currencyService,_localizationServiceMock.Object, 
                 _taxSettings, _currencySettings);
 
-            var nopEngine = MockRepository.GenerateMock<NopEngine>();
-            var containe = MockRepository.GenerateMock<IContainer>();
-            var containerManager = MockRepository.GenerateMock<ContainerManager>(containe);
-            nopEngine.Expect(x => x.ContainerManager).Return(containerManager);
-            containerManager.Expect(x => x.Resolve<IWorkContext>()).Return(_workContext);
-            EngineContext.Replace(nopEngine);
+            var nopEngine = new Mock<NopEngine>();
+            var containe = new Mock<IContainer>();
+            var containerManager = new Mock<ContainerManager>(containe.Object);
+            nopEngine.Setup(x => x.ContainerManager).Returns(containerManager.Object);
+            containerManager.Setup(x => x.Resolve<IWorkContext>()).Returns(_workContextMock.Object);
+            EngineContext.Replace(nopEngine.Object);
         }
 
         [OneTimeTearDown]

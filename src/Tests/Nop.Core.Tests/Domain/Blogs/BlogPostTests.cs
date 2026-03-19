@@ -1,13 +1,12 @@
-﻿using Nop.Core.Domain.Blogs;
+using Nop.Core.Domain.Blogs;
 using Nop.Tests;
-using NUnit.Framework;
+using Xunit;
 
 namespace Nop.Core.Tests.Domain.Blogs
 {
-    [TestFixture]
     public class BlogPostTests
     {
-        [Test]
+        [Fact]
         public void Can_parse_tags()
         {
             var blogPost = new BlogPost

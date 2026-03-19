@@ -1,36 +1,93 @@
-﻿using System.ComponentModel;
+using System;
+using System.Collections.Generic;
 using System.Linq;
-using System.Web.Mvc;
+using System.Reflection;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Nop.Web.Framework.Mvc
 {
-    public class NopModelBinder : DefaultModelBinder
+    /// <summary>
+    /// ASP.NET Core model binder for BaseNopModel with string trimming support
+    /// </summary>
+    public class NopModelBinder : IModelBinder
     {
-        public override object BindModel(ControllerContext controllerContext, ModelBindingContext bindingContext)
+        public async Task BindModelAsync(ModelBindingContext bindingContext)
         {
-            var model = base.BindModel(controllerContext, bindingContext);
-            if (model is BaseNopModel)
-            {
-                ((BaseNopModel)model).BindModel(controllerContext, bindingContext);
-            }
-            return model;
-        }
+            if (bindingContext == null)
+                throw new ArgumentNullException(nameof(bindingContext));
 
-        protected override void SetProperty(ControllerContext controllerContext, ModelBindingContext bindingContext,
-            PropertyDescriptor propertyDescriptor, object value)
-        {
-            //check if data type of value is System.String
-            if (propertyDescriptor.PropertyType == typeof(string))
+            // Get the default complex type binder to do the actual binding
+            var modelType = bindingContext.ModelType;
+            var binder = bindingContext.ActionContext.HttpContext.RequestServices
+                .GetService(typeof(IModelBinderFactory)) as IModelBinderFactory;
+
+            if (binder != null)
             {
-                //developers can mark properties to be excluded from trimming with [NoTrim] attribute
-                if (propertyDescriptor.Attributes.Cast<object>().All(a => a.GetType() != typeof (NoTrimAttribute)))
+                // Delegate to the default complex type binder
+                var complexBinder = binder.CreateBinder(new ModelBinderProviderContext(
+                    bindingContext.ModelMetadataProvider,
+                    new List<IModelBinderProvider>(),
+                    modelType));
+
+                if (complexBinder != null && complexBinder != this)
                 {
-                        var stringValue = (string)value;
-                        value = string.IsNullOrEmpty(stringValue) ? stringValue : stringValue.Trim();
+                    await complexBinder.BindModelAsync(bindingContext);
                 }
             }
 
-            base.SetProperty(controllerContext, bindingContext, propertyDescriptor, value);
+            // Post-process: call BaseNopModel.BindModel if applicable
+            if (bindingContext.Result.IsModelSet && bindingContext.Model is BaseNopModel baseNopModel)
+            {
+                baseNopModel.BindModel(bindingContext);
+            }
+
+            // Trim string properties
+            if (bindingContext.Result.IsModelSet && bindingContext.Model != null)
+            {
+                TrimStringProperties(bindingContext.Model);
+            }
+        }
+
+        /// <summary>
+        /// Trims whitespace from string properties, respecting [NoTrim] attributes
+        /// </summary>
+        private static void TrimStringProperties(object model)
+        {
+            if (model == null)
+                return;
+
+            try
+            {
+                var properties = model.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance);
+
+                foreach (var property in properties)
+                {
+                    if (property.PropertyType != typeof(string) || !property.CanWrite || !property.CanRead)
+                        continue;
+
+                    // Check if property has [NoTrim] attribute
+                    if (property.GetCustomAttribute<NoTrimAttribute>() != null)
+                        continue;
+
+                    try
+                    {
+                        var value = property.GetValue(model) as string;
+                        if (value != null && value.Length > 0)
+                        {
+                            property.SetValue(model, value.Trim());
+                        }
+                    }
+                    catch
+                    {
+                        // Silently ignore errors when setting properties
+                    }
+                }
+            }
+            catch
+            {
+                // Silently ignore errors during trimming
+            }
         }
     }
 }

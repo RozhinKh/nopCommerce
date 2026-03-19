@@ -1,0 +1,47 @@
+@{
+    ViewData["Title"] = "View Resolution Test";
+}
+
+<div class="view-resolution-test">
+    <h1>View Resolution Test</h1>
+    
+    <div class="test-result" id="standard-view">
+        <h2>Standard View Resolution</h2>
+        <p>✓ This view is located at: <code>Views/Home/TestViewResolution.cshtml</code></p>
+        <p class="text-success">Standard views are being resolved correctly!</p>
+    </div>
+
+    <div class="test-result" id="shared-view">
+        <h2>Shared View Resolution Test</h2>
+        @{
+            try
+            {
+                @Html.Partial("TestSharedPartial")
+            }
+            catch (Exception ex)
+            {
+                <p class="text-danger">Failed to render shared partial: @ex.Message</p>
+            }
+        }
+    </div>
+
+    <div class="test-result" id="theme-view">
+        <h2>Theme-Specific View Information</h2>
+        <p>Theme location formats searched (priority order):</p>
+        <ol>
+            <li>/Themes/{ThemeName}/Views/Home/TestViewResolution.cshtml</li>
+            <li>/Themes/{ThemeName}/Views/Shared/TestViewResolution.cshtml</li>
+            <li>/Views/Home/TestViewResolution.cshtml</li>
+            <li>/Views/Shared/TestViewResolution.cshtml</li>
+        </ol>
+    </div>
+
+    <div class="test-info">
+        <h3>How to Test Theme Resolution:</h3>
+        <ol>
+            <li>Create a view with the same name in Themes/DefaultClean/Views/Home/</li>
+            <li>The theme-specific view should take precedence and be rendered instead</li>
+            <li>If the theme-specific view is deleted, the default view should be rendered as fallback</li>
+        </ol>
+    </div>
+</div>

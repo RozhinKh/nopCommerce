@@ -1,4 +1,3 @@
-﻿using System.Configuration;
 using System.Runtime.CompilerServices;
 using Nop.Core.Configuration;
 
@@ -21,8 +20,23 @@ namespace Nop.Core.Infrastructure
             if (Singleton<IEngine>.Instance == null || forceRecreate)
             {
                 Singleton<IEngine>.Instance = new NopEngine();
+                // Configuration is now loaded from IConfiguration in Program.cs
+                // and initialization is handled during DI setup
+            }
+            return Singleton<IEngine>.Instance;
+        }
 
-                var config = ConfigurationManager.GetSection("NopConfig") as NopConfig;
+        /// <summary>
+        /// Initializes a static instance of the Nop factory with the provided configuration.
+        /// </summary>
+        /// <param name="config">The NopConfig instance to use for initialization.</param>
+        /// <param name="forceRecreate">Creates a new factory instance even though the factory has been previously initialized.</param>
+        [MethodImpl(MethodImplOptions.Synchronized)]
+        public static IEngine Initialize(NopConfig config, bool forceRecreate = false)
+        {
+            if (Singleton<IEngine>.Instance == null || forceRecreate)
+            {
+                Singleton<IEngine>.Instance = new NopEngine();
                 Singleton<IEngine>.Instance.Initialize(config);
             }
             return Singleton<IEngine>.Instance;

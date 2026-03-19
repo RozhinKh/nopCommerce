@@ -1,14 +1,13 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Reflection;
-using System.Web;
-using System.Web.Hosting;
 
 namespace Nop.Core.Infrastructure
 {
     /// <summary>
     /// Provides information about types in the current web application. 
     /// Optionally this class can look at all assemblies in the bin folder.
+    /// In ASP.NET Core, HostingEnvironment and HttpRuntime are not available.
     /// </summary>
     public class WebAppTypeFinder : AppDomainTypeFinder
     {
@@ -40,13 +39,8 @@ namespace Nop.Core.Infrastructure
         /// <returns>The physical path. E.g. "c:\inetpub\wwwroot\bin"</returns>
         public virtual string GetBinDirectory()
         {
-            if (HostingEnvironment.IsHosted)
-            {
-                //hosted
-                return HttpRuntime.BinDirectory;
-            }
-
-            //not hosted. For example, run either in unit tests
+            // In ASP.NET Core, we use AppDomain.CurrentDomain.BaseDirectory for all cases
+            // HostingEnvironment.IsHosted is not applicable
             return AppDomain.CurrentDomain.BaseDirectory;
         }
 

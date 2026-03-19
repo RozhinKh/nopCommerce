@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using Moq;
 using Nop.Core;
 using Nop.Core.Domain.Common;
 using Nop.Core.Domain.Customers;
@@ -10,17 +11,16 @@ using Nop.Services.Configuration;
 using Nop.Services.Helpers;
 using Nop.Tests;
 using NUnit.Framework;
-using Rhino.Mocks;
 
 namespace Nop.Services.Tests.Helpers
 {
     [TestFixture]
     public class DateTimeHelperTests : ServiceTest
     {
-        private IWorkContext _workContext;
-        private IStoreContext _storeContext;
-        private IGenericAttributeService _genericAttributeService;
-        private ISettingService _settingService;
+        private Mock<IGenericAttributeService> _genericAttributeServiceMock;
+        private Mock<ISettingService> _settingServiceMock;
+        private Mock<IWorkContext> _workContextMock;
+        private Mock<IStoreContext> _storeContextMock;
         private DateTimeSettings _dateTimeSettings;
         private IDateTimeHelper _dateTimeHelper;
         private Store _store;
@@ -28,14 +28,14 @@ namespace Nop.Services.Tests.Helpers
         [SetUp]
         public new void SetUp()
         {
-            _genericAttributeService = MockRepository.GenerateMock<IGenericAttributeService>();
-            _settingService = MockRepository.GenerateMock<ISettingService>();
+            _genericAttributeServiceMock = new Mock<IGenericAttributeService>();
+            _settingServiceMock = new Mock<ISettingService>();
 
-            _workContext = MockRepository.GenerateMock<IWorkContext>();
+            _workContextMock = new Mock<IWorkContext>();
 
             _store = new Store { Id = 1 };
-            _storeContext = MockRepository.GenerateMock<IStoreContext>();
-            _storeContext.Expect(x => x.CurrentStore).Return(_store);
+            _storeContextMock = new Mock<IStoreContext>();
+            _storeContextMock.Setup(x => x.CurrentStore).Returns(_store);
 
             _dateTimeSettings = new DateTimeSettings
             {
@@ -43,8 +43,8 @@ namespace Nop.Services.Tests.Helpers
                 DefaultStoreTimeZoneId = ""
             };
 
-            _dateTimeHelper = new DateTimeHelper(_workContext, _genericAttributeService,
-                _settingService, _dateTimeSettings);
+            _dateTimeHelper = new DateTimeHelper(_workContextMock.Object, _genericAttributeServiceMock.Object,
+                _settingServiceMock.Object, _dateTimeSettings);
         }
 
         [Test]
@@ -74,8 +74,8 @@ namespace Nop.Services.Tests.Helpers
                 Id = 10,
             };
 
-            _genericAttributeService.Expect(x => x.GetAttributesForEntity(customer.Id, "Customer"))
-                .Return(new List<GenericAttribute>
+            _genericAttributeServiceMock.Setup(x => x.GetAttributesForEntity(customer.Id, "Customer"))
+                .Returns(new List<GenericAttribute>
                             {
                                 new GenericAttribute
                                     {
@@ -102,8 +102,8 @@ namespace Nop.Services.Tests.Helpers
                 Id = 10,
             };
 
-            _genericAttributeService.Expect(x => x.GetAttributesForEntity(customer.Id, "Customer"))
-                .Return(new List<GenericAttribute>
+            _genericAttributeServiceMock.Setup(x => x.GetAttributesForEntity(customer.Id, "Customer"))
+                .Returns(new List<GenericAttribute>
                             {
                                 new GenericAttribute
                                     {

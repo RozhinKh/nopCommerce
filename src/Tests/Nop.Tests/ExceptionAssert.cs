@@ -1,6 +1,6 @@
-﻿using System;
+using System;
 using System.Reflection;
-using NUnit.Framework;
+using Xunit;
 
 namespace Nop.Tests
 {
@@ -24,10 +24,10 @@ namespace Nop.Tests
             }
             catch (Exception ex)
             {
-                Assert.AreEqual(exceptionType, ex.GetType());
+                Assert.Equal(exceptionType, ex.GetType());
                 return ex;
             }
-            Assert.Fail("Expected exception '" + exceptionType.FullName + "' wasn't thrown.");
+            Assert.True(false, "Expected exception '" + exceptionType.FullName + "' wasn't thrown.");
             return null;
         }
 
@@ -44,7 +44,7 @@ namespace Nop.Tests
             }
             catch (TargetInvocationException ex)
             {
-                Assert.That(ex.InnerException, Is.TypeOf(typeof(T)));
+                Assert.IsType<T>(ex.InnerException);
             }
             catch (T ex)
             {
@@ -52,10 +52,10 @@ namespace Nop.Tests
             }
             catch (Exception ex)
             {
-                Assert.Fail("Expected exception '" + typeof(T).FullName + "' but got exception '" + ex.GetType() + "'.");
+                Assert.True(false, "Expected exception '" + typeof(T).FullName + "' but got exception '" + ex.GetType() + "'.");
                 return null;
             }
-            Assert.Fail("Expected exception '" + typeof(T).FullName + "' wasn't thrown.");
+            Assert.True(false, "Expected exception '" + typeof(T).FullName + "' wasn't thrown.");
             return null;
         }
 
@@ -75,29 +75,13 @@ namespace Nop.Tests
                 TypeAssert.AreEqual(typeof(T), ex.InnerException);
                 return;
             }
-            Assert.Fail("Expected exception '" + typeof(T).FullName + "' wasn't thrown.");
+            Assert.True(false, "Expected exception '" + typeof(T).FullName + "' wasn't thrown.");
         }
     }
 
-    [TestFixture]
     public class ExceptionAssertTests
     {
-        //[Test, ExpectedException(typeof(MbUnit.Core.Exceptions.AssertionException))]
-        //public void FailsOnExceptionNotTrown()
-        //{
-        //    ExceptionAssert.Throws(typeof(ArgumentException), delegate { });
-        //}
-        //[Test, ExpectedException(typeof(MbUnit.Core.Exceptions.AssertionException))]
-        //public void FailsOnWrongTypeOfException()
-        //{
-        //    ExceptionAssert.Throws(
-        //        typeof(ArgumentException),
-        //        delegate
-        //            {
-        //                throw new Exception("rebuke me");
-        //            });
-        //}
-        [Test]
+        [Fact]
         public void PassesOnExceptionTrown()
         {
             ExceptionAssert.Throws(
@@ -107,7 +91,8 @@ namespace Nop.Tests
                     throw new ArgumentException("catch me");
                 });
         }
-        [Test]
+
+        [Fact]
         public void ReturnsTheException()
         {
             Exception ex = ExceptionAssert.Throws(
@@ -116,24 +101,10 @@ namespace Nop.Tests
                 {
                     throw new ArgumentException("return me");
                 });
-            Assert.AreEqual("return me", ex.Message);
+            Assert.Equal("return me", ex.Message);
         }
 
-        //[Test, ExpectedException(typeof(MbUnit.Core.Exceptions.AssertionException))]
-        //public void FailsOnExceptionNotTrown_generic()
-        //{
-        //    ExceptionAssert.Throws<ArgumentException>(delegate { });
-        //}
-        //[Test, ExpectedException(typeof(MbUnit.Core.Exceptions.AssertionException))]
-        //public void FailsOnWrongTypeOfException_generic()
-        //{
-        //    ExceptionAssert.Throws<ArgumentException>(
-        //        delegate
-        //            {
-        //                throw new Exception("rebuke me");
-        //            });
-        //}
-        [Test]
+        [Fact]
         public void PassesOnExceptionTrown_generic()
         {
             ExceptionAssert.Throws<ArgumentException>(
@@ -142,7 +113,8 @@ namespace Nop.Tests
                     throw new ArgumentException("catch me");
                 });
         }
-        [Test]
+
+        [Fact]
         public void ReturnsTheException_generic()
         {
             var ex = ExceptionAssert.Throws<ArgumentException>(
@@ -150,7 +122,7 @@ namespace Nop.Tests
                 {
                     throw new ArgumentException("return me");
                 });
-            Assert.AreEqual("return me", ex.Message);
+            Assert.Equal("return me", ex.Message);
         }
     }
 }

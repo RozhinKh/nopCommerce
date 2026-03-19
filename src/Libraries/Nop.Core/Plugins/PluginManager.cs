@@ -1,20 +1,14 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Configuration;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.Loader;
 using System.Threading;
-using System.Web;
-using System.Web.Compilation;
 using Nop.Core.ComponentModel;
 using Nop.Core.Plugins;
 
-//Contributor: Umbraco (http://www.umbraco.com). Thanks a lot! 
-//SEE THIS POST for full details of what this does - http://shazwazza.com/post/Developing-a-plugin-framework-in-ASPNET-with-medium-trust.aspx
-
-[assembly: PreApplicationStartMethod(typeof(PluginManager), "Initialize")]
 namespace Nop.Core.Plugins
 {
     /// <summary>
@@ -51,7 +45,7 @@ namespace Nop.Core.Plugins
         public static IEnumerable<string> IncompatiblePlugins { get; set; }
 
         /// <summary>
-        /// Initialize
+        /// Initialize - loads plugins from the Plugins/bin directory with .NET 8 compatibility
         /// </summary>
         public static void Initialize()
         {
@@ -65,8 +59,10 @@ namespace Nop.Core.Plugins
                 var referencedPlugins = new List<PluginDescriptor>();
                 var incompatiblePlugins = new List<string>();
 
-                _clearShadowDirectoryOnStartup = !String.IsNullOrEmpty(ConfigurationManager.AppSettings["ClearPluginsShadowDirectoryOnStartup"]) &&
-                   Convert.ToBoolean(ConfigurationManager.AppSettings["ClearPluginsShadowDirectoryOnStartup"]);
+                // Try to read from environment variables (set by IConfiguration)
+                // In ASP.NET Core, environment variables are automatically set from appsettings.json
+                var clearPluginsConfig = Environment.GetEnvironmentVariable("AppSettings__ClearPluginsShadowDirectoryOnStartup");
+                _clearShadowDirectoryOnStartup = !String.IsNullOrEmpty(clearPluginsConfig) && Convert.ToBoolean(clearPluginsConfig);
 
                 try
                 {
@@ -105,8 +101,13 @@ namespace Nop.Core.Plugins
                         //ensure that version of plugin is valid
                         if (!pluginDescriptor.SupportedVersions.Contains(NopVersion.CurrentVersion, StringComparer.InvariantCultureIgnoreCase))
                         {
+                            Debug.WriteLine($"Plugin '{pluginDescriptor.SystemName}' version '{pluginDescriptor.Version}' is not compatible with nopCommerce version '{NopVersion.CurrentVersion}'. Supported versions: {string.Join(", ", pluginDescriptor.SupportedVersions)}");
                             incompatiblePlugins.Add(pluginDescriptor.SystemName);
                             continue;
+                        }
+                        else
+                        {
+                            Debug.WriteLine($"Plugin '{pluginDescriptor.SystemName}' version '{pluginDescriptor.Version}' is compatible with nopCommerce version '{NopVersion.CurrentVersion}'");
                         }
 
                         //some validation
@@ -123,6 +124,7 @@ namespace Nop.Core.Plugins
                         {
                             if (descriptionFile.Directory == null)
                                 throw new Exception(string.Format("Directory cannot be resolved for '{0}' description file", descriptionFile.Name));
+                            
                             //get list of all DLLs in plugins (not in bin!)
                             var pluginFiles = descriptionFile.Directory.GetFiles("*.dll", SearchOption.AllDirectories)
                                 //just make sure we're not registering shadow copied plugins
@@ -133,6 +135,10 @@ namespace Nop.Core.Plugins
                             //other plugin description info
                             var mainPluginFile = pluginFiles
                                 .FirstOrDefault(x => x.Name.Equals(pluginDescriptor.PluginFileName, StringComparison.InvariantCultureIgnoreCase));
+                            
+                            if (mainPluginFile == null)
+                                throw new Exception(string.Format("Main plugin file '{0}' not found for plugin '{1}'", pluginDescriptor.PluginFileName, pluginDescriptor.SystemName));
+
                             pluginDescriptor.OriginalAssemblyFile = mainPluginFile;
 
                             //shadow copy main plugin file
@@ -142,7 +148,7 @@ namespace Nop.Core.Plugins
                             foreach (var plugin in pluginFiles
                                 .Where(x => !x.Name.Equals(mainPluginFile.Name, StringComparison.InvariantCultureIgnoreCase))
                                 .Where(x => !IsAlreadyLoaded(x)))
-                                    PerformFileDeploy(plugin);
+                                PerformFileDeploy(plugin);
                             
                             //init plugin type (only one plugin per assembly is allowed)
                             foreach (var t in pluginDescriptor.ReferencedAssembly.GetTypes())
@@ -190,6 +196,12 @@ namespace Nop.Core.Plugins
                 ReferencedPlugins = referencedPlugins;
                 IncompatiblePlugins = incompatiblePlugins;
 
+                // Log plugin loading summary
+                Debug.WriteLine($"Plugin loading completed. Loaded {referencedPlugins.Count} plugins, {incompatiblePlugins.Count} incompatible.");
+                if (incompatiblePlugins.Count > 0)
+                {
+                    Debug.WriteLine($"Incompatible plugins: {string.Join(", ", incompatiblePlugins)}");
+                }
             }
         }
 
@@ -215,7 +227,7 @@ namespace Nop.Core.Plugins
                                 .FirstOrDefault(x => x.Equals(systemName, StringComparison.InvariantCultureIgnoreCase)) != null;
             if (!alreadyMarkedAsInstalled)
                 installedPluginSystemNames.Add(systemName);
-            PluginFileParser.SaveInstalledPluginsFile(installedPluginSystemNames,filePath);
+            PluginFileParser.SaveInstalledPluginsFile(installedPluginSystemNames, filePath);
         }
 
         /// <summary>
@@ -240,244 +252,224 @@ namespace Nop.Core.Plugins
                                 .FirstOrDefault(x => x.Equals(systemName, StringComparison.InvariantCultureIgnoreCase)) != null;
             if (alreadyMarkedAsInstalled)
                 installedPluginSystemNames.Remove(systemName);
-            PluginFileParser.SaveInstalledPluginsFile(installedPluginSystemNames,filePath);
+            PluginFileParser.SaveInstalledPluginsFile(installedPluginSystemNames, filePath);
         }
 
         /// <summary>
-        /// Mark plugin as uninstalled
+        /// Mark all plugins as uninstalled
         /// </summary>
         public static void MarkAllPluginsAsUninstalled()
         {
             var filePath = CommonHelper.MapPath(InstalledPluginsFilePath);
-            if (File.Exists(filePath))
-                File.Delete(filePath);
+            if (!File.Exists(filePath))
+                using (File.Create(filePath))
+                {
+                    //we use 'using' to close the file after it's created
+                }
+
+            PluginFileParser.SaveInstalledPluginsFile(new List<string>(), filePath);
         }
 
-        #endregion
+        /// <summary>
+        /// Find a plugin by some type which is located into that assembly. Used when we do not know the plugin name\directory
+        /// </summary>
+        /// <param name="typeInAssembly">Type located into plugin assembly</param>
+        /// <returns>Plugin descriptor</returns>
+        public static PluginDescriptor FindPluginByType(Type typeInAssembly)
+        {
+            if (typeInAssembly == null)
+                throw new ArgumentNullException("typeInAssembly");
 
-        #region Utilities
+            if (ReferencedPlugins == null)
+                return null;
+
+            foreach (var plugin in ReferencedPlugins)
+                if (plugin.ReferencedAssembly == typeInAssembly.Assembly)
+                    return plugin;
+
+            return null;
+        }
 
         /// <summary>
-        /// Get description files
+        /// Get all description files
         /// </summary>
-        /// <param name="pluginFolder">Plugin directory info</param>
-        /// <returns>Original and parsed description files</returns>
-        private static IEnumerable<KeyValuePair<FileInfo, PluginDescriptor>> GetDescriptionFilesAndDescriptors(DirectoryInfo pluginFolder)
+        /// <returns>Description file infos</returns>
+        public static IEnumerable<KeyValuePair<FileInfo, PluginDescriptor>> GetDescriptionFilesAndDescriptors(DirectoryInfo rootPluginsFolder)
         {
-            if (pluginFolder == null)
-                throw new ArgumentNullException("pluginFolder");
-
-            //create list (<file info, parsed plugin descritor>)
             var result = new List<KeyValuePair<FileInfo, PluginDescriptor>>();
-            //add display order and path to list
-            foreach (var descriptionFile in pluginFolder.GetFiles("Description.txt", SearchOption.AllDirectories))
+
+            if (rootPluginsFolder == null)
+                throw new ArgumentNullException("rootPluginsFolder");
+
+            if (!rootPluginsFolder.Exists)
+                throw new DirectoryNotFoundException(rootPluginsFolder.FullName);
+
+            foreach (var descriptionFile in GetDescriptionFiles(rootPluginsFolder))
             {
-                if (!IsPackagePluginFolder(descriptionFile.Directory))
+                PluginDescriptor descriptor;
+                try
+                {
+                    descriptor = PluginFileParser.ParsePluginDescriptionFile(descriptionFile.FullName);
+                }
+                catch
+                {
                     continue;
+                }
 
-                //parse file
-                var pluginDescriptor = PluginFileParser.ParsePluginDescriptionFile(descriptionFile.FullName);
-
-                //populate list
-                result.Add(new KeyValuePair<FileInfo, PluginDescriptor>(descriptionFile, pluginDescriptor));
+                result.Add(new KeyValuePair<FileInfo, PluginDescriptor>(descriptionFile, descriptor));
             }
 
-            //sort list by display order. NOTE: Lowest DisplayOrder will be first i.e 0 , 1, 1, 1, 5, 10
-            //it's required: http://www.nopcommerce.com/boards/t/17455/load-plugins-based-on-their-displayorder-on-startup.aspx
-            result.Sort((firstPair, nextPair) => firstPair.Value.DisplayOrder.CompareTo(nextPair.Value.DisplayOrder));
             return result;
         }
 
         /// <summary>
-        /// Indicates whether assembly file is already loaded
+        /// Get all description files
         /// </summary>
-        /// <param name="fileInfo">File info</param>
-        /// <returns>Result</returns>
-        private static bool IsAlreadyLoaded(FileInfo fileInfo)
+        /// <returns>Description file infos</returns>
+        public static IEnumerable<FileInfo> GetDescriptionFiles(DirectoryInfo rootPluginsFolder)
         {
-            //compare full assembly name
-            //var fileAssemblyName = AssemblyName.GetAssemblyName(fileInfo.FullName);
-            //foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
-            //{
-            //    if (a.FullName.Equals(fileAssemblyName.FullName, StringComparison.InvariantCultureIgnoreCase))
-            //        return true;
-            //}
-            //return false;
+            if (rootPluginsFolder == null)
+                throw new ArgumentNullException("rootPluginsFolder");
 
-            //do not compare the full assembly name, just filename
-            try
+            if (!rootPluginsFolder.Exists)
+                throw new DirectoryNotFoundException(rootPluginsFolder.FullName);
+
+            var result = new List<FileInfo>();
+            foreach (var directoryInfo in rootPluginsFolder.GetDirectories())
             {
-                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(fileInfo.FullName);
-                if (fileNameWithoutExt == null)
-                    throw new Exception(string.Format("Cannot get file extension for {0}", fileInfo.Name));
-                foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
-                {
-                    string assemblyName = a.FullName.Split(new[] { ',' }).FirstOrDefault();
-                    if (fileNameWithoutExt.Equals(assemblyName, StringComparison.InvariantCultureIgnoreCase))
-                        return true;
-                }
+                var files = directoryInfo.GetFiles("Description.txt", SearchOption.TopDirectoryOnly);
+                result.AddRange(files);
             }
-            catch (Exception exc)
-            {
-                Debug.WriteLine("Cannot validate whether an assembly is already loaded. " + exc);
-            }
-            return false;
+
+            return result;
+        }
+
+        #endregion
+
+        #region Utility methods
+
+        /// <summary>
+        /// Get the installed plugins file path
+        /// </summary>
+        /// <returns>Path</returns>
+        private static string GetInstalledPluginsFilePath()
+        {
+            var filePath = CommonHelper.MapPath(InstalledPluginsFilePath);
+            return filePath;
         }
 
         /// <summary>
-        /// Perform file deply
+        /// Perform file deploy - shadow copies a plugin assembly using AssemblyLoadContext for .NET 8
         /// </summary>
         /// <param name="plug">Plugin file info</param>
         /// <returns>Assembly</returns>
         private static Assembly PerformFileDeploy(FileInfo plug)
         {
-            if (plug.Directory == null || plug.Directory.Parent == null)
-                throw new InvalidOperationException("The plugin directory for the " + plug.Name + " file exists in a folder outside of the allowed nopCommerce folder hierarchy");
+            if (plug == null)
+                throw new ArgumentNullException("plug");
 
-            FileInfo shadowCopiedPlug;
+            var shadowCopyPluginFolder = new DirectoryInfo(Path.Combine(_shadowCopyFolder.FullName, plug.Directory.Name));
+            var shadowCopyPluginFilePath = Path.Combine(shadowCopyPluginFolder.FullName, plug.Name);
 
-            if (CommonHelper.GetTrustLevel() != AspNetHostingPermissionLevel.Unrestricted)
+            var skipShadowCopy = false;
+            if (shadowCopyPluginFolder.Exists && File.Exists(shadowCopyPluginFilePath))
             {
-                //all plugins will need to be copied to ~/Plugins/bin/
-                //this is absolutely required because all of this relies on probingPaths being set statically in the web.config
-                
-                //were running in med trust, so copy to custom bin folder
-                var shadowCopyPlugFolder = Directory.CreateDirectory(_shadowCopyFolder.FullName);
-                shadowCopiedPlug = InitializeMediumTrust(plug, shadowCopyPlugFolder);
-            }
-            else
-            {
-                var directory = AppDomain.CurrentDomain.DynamicDirectory;
-                Debug.WriteLine(plug.FullName + " to " + directory);
-                //were running in full trust so copy to standard dynamic folder
-                shadowCopiedPlug = InitializeFullTrust(plug, new DirectoryInfo(directory));
-            }
+                //Compare file write times as an optimization
+                var areFilesIdentical = shadowCopyPluginFolder.CreationTimeUtc.AddSeconds(1) >= plug.CreationTimeUtc &&
+                                        File.GetLastWriteTimeUtc(shadowCopyPluginFilePath).AddSeconds(1) >= plug.LastWriteTimeUtc;
 
-            //we can now register the plugin definition
-            var shadowCopiedAssembly = Assembly.Load(AssemblyName.GetAssemblyName(shadowCopiedPlug.FullName));
-
-            //add the reference to the build manager
-            Debug.WriteLine("Adding to BuildManager: '{0}'", shadowCopiedAssembly.FullName);
-            BuildManager.AddReferencedAssembly(shadowCopiedAssembly);
-
-            return shadowCopiedAssembly;
-        }
-
-        /// <summary>
-        /// Used to initialize plugins when running in Full Trust
-        /// </summary>
-        /// <param name="plug"></param>
-        /// <param name="shadowCopyPlugFolder"></param>
-        /// <returns></returns>
-        private static FileInfo InitializeFullTrust(FileInfo plug, DirectoryInfo shadowCopyPlugFolder)
-        {
-            var shadowCopiedPlug = new FileInfo(Path.Combine(shadowCopyPlugFolder.FullName, plug.Name));
-            try
-            {
-                File.Copy(plug.FullName, shadowCopiedPlug.FullName, true);
-            }
-            catch (IOException)
-            {
-                Debug.WriteLine(shadowCopiedPlug.FullName + " is locked, attempting to rename");
-                //this occurs when the files are locked,
-                //for some reason devenv locks plugin files some times and for another crazy reason you are allowed to rename them
-                //which releases the lock, so that it what we are doing here, once it's renamed, we can re-shadow copy
-                try
-                {
-                    var oldFile = shadowCopiedPlug.FullName + Guid.NewGuid().ToString("N") + ".old";
-                    File.Move(shadowCopiedPlug.FullName, oldFile);
-                }
-                catch (IOException exc)
-                {
-                    throw new IOException(shadowCopiedPlug.FullName + " rename failed, cannot initialize plugin", exc);
-                }
-                //ok, we've made it this far, now retry the shadow copy
-                File.Copy(plug.FullName, shadowCopiedPlug.FullName, true);
-            }
-            return shadowCopiedPlug;
-        }
-
-        /// <summary>
-        /// Used to initialize plugins when running in Medium Trust
-        /// </summary>
-        /// <param name="plug"></param>
-        /// <param name="shadowCopyPlugFolder"></param>
-        /// <returns></returns>
-        private static FileInfo InitializeMediumTrust(FileInfo plug, DirectoryInfo shadowCopyPlugFolder)
-        {
-            var shouldCopy = true;
-            var shadowCopiedPlug = new FileInfo(Path.Combine(shadowCopyPlugFolder.FullName, plug.Name));
-
-            //check if a shadow copied file already exists and if it does, check if it's updated, if not don't copy
-            if (shadowCopiedPlug.Exists)
-            {
-                //it's better to use LastWriteTimeUTC, but not all file systems have this property
-                //maybe it is better to compare file hash?
-                var areFilesIdentical = shadowCopiedPlug.CreationTimeUtc.Ticks >= plug.CreationTimeUtc.Ticks;
                 if (areFilesIdentical)
                 {
-                    Debug.WriteLine("Not copying; files appear identical: '{0}'", shadowCopiedPlug.Name);
-                    shouldCopy = false;
-                }
-                else
-                {
-                    //delete an existing file
-
-                    //More info: http://www.nopcommerce.com/boards/t/11511/access-error-nopplugindiscountrulesbillingcountrydll.aspx?p=4#60838
-                    Debug.WriteLine("New plugin found; Deleting the old file: '{0}'", shadowCopiedPlug.Name);
-                    File.Delete(shadowCopiedPlug.FullName);
+                    skipShadowCopy = true;
                 }
             }
 
-            if (shouldCopy)
+            if (!skipShadowCopy)
             {
-                try
-                {
-                    File.Copy(plug.FullName, shadowCopiedPlug.FullName, true);
-                }
-                catch (IOException)
-                {
-                    Debug.WriteLine(shadowCopiedPlug.FullName + " is locked, attempting to rename");
-                    //this occurs when the files are locked,
-                    //for some reason devenv locks plugin files some times and for another crazy reason you are allowed to rename them
-                    //which releases the lock, so that it what we are doing here, once it's renamed, we can re-shadow copy
-                    try
-                    {
-                        var oldFile = shadowCopiedPlug.FullName + Guid.NewGuid().ToString("N") + ".old";
-                        File.Move(shadowCopiedPlug.FullName, oldFile);
-                    }
-                    catch (IOException exc)
-                    {
-                        throw new IOException(shadowCopiedPlug.FullName + " rename failed, cannot initialize plugin", exc);
-                    }
-                    //ok, we've made it this far, now retry the shadow copy
-                    File.Copy(plug.FullName, shadowCopiedPlug.FullName, true);
-                }
+                //shadow copy
+                shadowCopyPluginFolder.Create();
+                File.Copy(plug.FullName, shadowCopyPluginFilePath, true);
             }
 
-            return shadowCopiedPlug;
+            // Load using the default AssemblyLoadContext with dependency resolver for .NET 8
+            try
+            {
+                var shadowLoadContext = AssemblyLoadContext.GetLoadContext(typeof(PluginManager).Assembly) ?? AssemblyLoadContext.Default;
+                
+                // Create an AssemblyDependencyResolver for the shadow copied assembly
+                var resolver = new AssemblyDependencyResolver(shadowCopyPluginFilePath);
+                shadowLoadContext.Resolving += (context, assemblyName) =>
+                {
+                    string assemblyPath = resolver.ResolveAssemblyToPath(assemblyName);
+                    if (assemblyPath != null)
+                    {
+                        try
+                        {
+                            return context.LoadFromAssemblyPath(assemblyPath);
+                        }
+                        catch
+                        {
+                            return null;
+                        }
+                    }
+                    return null;
+                };
+
+                return shadowLoadContext.LoadFromAssemblyPath(shadowCopyPluginFilePath);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error loading plugin assembly '{plug.Name}': {ex.Message}");
+                throw;
+            }
         }
-        
+
         /// <summary>
-        /// Determines if the folder is a bin plugin folder for a package
+        /// Used to check if a plugin assembly is already loaded in the current load context
+        /// .NET 8 compatible version using AssemblyLoadContext instead of AppDomain
         /// </summary>
-        /// <param name="folder"></param>
-        /// <returns></returns>
+        private static bool IsAlreadyLoaded(FileInfo plug)
+        {
+            if (plug == null)
+                throw new ArgumentNullException("plug");
+
+            try
+            {
+                var assemblyName = AssemblyName.GetAssemblyName(plug.FullName);
+                var fileName = assemblyName.Name;
+                
+                // Check in the current load context
+                var loadContext = AssemblyLoadContext.GetLoadContext(typeof(PluginManager).Assembly) ?? AssemblyLoadContext.Default;
+                foreach (var loadedAssembly in loadContext.Assemblies)
+                {
+                    if (loadedAssembly.GetName().Name == fileName)
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Indicates whether the folder is a bin folder for a package
+        /// </summary>
         private static bool IsPackagePluginFolder(DirectoryInfo folder)
         {
-            if (folder == null) return false;
-            if (folder.Parent == null) return false;
-            if (!folder.Parent.Name.Equals("Plugins", StringComparison.InvariantCultureIgnoreCase)) return false;
-            return true;
-        }
+            if (folder == null)
+                throw new ArgumentNullException("folder");
+            if (folder.Parent == null)
+                return false;
 
-        /// <summary>
-        /// Gets the full path of InstalledPlugins.txt file
-        /// </summary>
-        /// <returns></returns>
-        private static string GetInstalledPluginsFilePath()
-        { 
-            return CommonHelper.MapPath(InstalledPluginsFilePath);
+            if (folder.Name != "bin")
+                return false;
+
+            var parent = folder.Parent.Name;
+            return !parent.Equals("plugins", StringComparison.InvariantCultureIgnoreCase);
         }
 
         #endregion

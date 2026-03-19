@@ -1,5 +1,7 @@
-﻿using System;
-using System.Web.Mvc;
+using System;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Nop.Core;
 using Nop.Core.Data;
 using Nop.Core.Domain.Security;
@@ -8,28 +10,25 @@ using Nop.Core.Infrastructure;
 namespace Nop.Web.Framework.Security
 {
     [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, Inherited = true, AllowMultiple = false)]
-    public class NopHttpsRequirementAttribute : FilterAttribute, IAuthorizationFilter
+    public class NopHttpsRequirementAttribute : Attribute, IAsyncAuthorizationFilter
     {
         public NopHttpsRequirementAttribute(SslRequirement sslRequirement)
         {
             this.SslRequirement = sslRequirement;
         }
-        public virtual void OnAuthorization(AuthorizationContext filterContext)
+        public async Task OnAuthorizationAsync(AuthorizationFilterContext filterContext)
         {
             if (filterContext == null)
                 throw new ArgumentNullException("filterContext");
 
-            //don't apply filter to child methods
-            if (filterContext.IsChildAction)
-                return;
-            
             // only redirect for GET requests, 
             // otherwise the browser might not propagate the verb and request body correctly.
-            if (!String.Equals(filterContext.HttpContext.Request.HttpMethod, "GET", StringComparison.OrdinalIgnoreCase))
+            if (!String.Equals(filterContext.HttpContext.Request.Method, "GET", StringComparison.OrdinalIgnoreCase))
                 return;
             
             if (!DataSettingsHelper.DatabaseIsInstalled())
                 return;
+                
             var securitySettings = EngineContext.Current.Resolve<SecuritySettings>();
             if (securitySettings.ForceSslForAllPages)
                 //all pages are forced to be SSL no matter of the specified value

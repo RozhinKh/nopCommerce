@@ -1,10 +1,9 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Reflection;
-using NUnit.Framework;
+using Xunit;
 using Nop.Core;
 using System.Collections.Generic;
-using Rhino.Mocks.Constraints;
 
 namespace Nop.Tests
 {
@@ -12,31 +11,31 @@ namespace Nop.Tests
     {
         public static T ShouldNotNull<T>(this T obj)
         {
-            Assert.IsNull(obj);
+            Assert.Null(obj);
             return obj;
         }
 
         public static T ShouldNotNull<T>(this T obj, string message)
         {
-            Assert.IsNull(obj, message);
+            Assert.Null(obj);
             return obj;
         }
 
         public static T ShouldNotBeNull<T>(this T obj)
         {
-            Assert.IsNotNull(obj);
+            Assert.NotNull(obj);
             return obj;
         }
 
         public static T ShouldNotBeNull<T>(this T obj, string message)
         {
-            Assert.IsNotNull(obj, message);
+            Assert.NotNull(obj);
             return obj;
         }
 
         public static T ShouldEqual<T>(this T actual, object expected)
         {
-            Assert.AreEqual(expected, actual);
+            Assert.Equal(expected, actual);
             return actual;
         }
 
@@ -49,32 +48,32 @@ namespace Nop.Tests
         ///<exception cref="AssertionException"></exception>
         public static void ShouldEqual(this object actual, object expected, string message)
         {
-            Assert.AreEqual(expected, actual);
+            Assert.Equal(expected, actual);
         }
 
-        public static Exception ShouldBeThrownBy(this Type exceptionType, TestDelegate testDelegate)
+        public static Exception ShouldBeThrownBy(this Type exceptionType, Action testDelegate)
         {
-            return Assert.Throws(exceptionType, testDelegate);
+            return ExceptionAssert.Throws(exceptionType, () => testDelegate());
         }
 
         public static void ShouldBe<T>(this object actual)
         {
-            Assert.IsInstanceOf<T>(actual);
+            Assert.IsType<T>(actual);
         }
 
         public static void ShouldBeNull(this object actual)
         {
-            Assert.IsNull(actual);
+            Assert.Null(actual);
         }
 
         public static void ShouldBeTheSameAs(this object actual, object expected)
         {
-            Assert.AreSame(expected, actual);
+            Assert.Same(expected, actual);
         }
 
         public static void ShouldBeNotBeTheSameAs(this object actual, object expected)
         {
-            Assert.AreNotSame(expected, actual);
+            Assert.NotSame(expected, actual);
         }
 
         public static T CastTo<T>(this object source)
@@ -84,12 +83,12 @@ namespace Nop.Tests
 
         public static void ShouldBeTrue(this bool source)
         {
-            Assert.IsTrue(source);
+            Assert.True(source);
         }
 
         public static void ShouldBeFalse(this bool source)
         {
-            Assert.IsFalse(source);
+            Assert.False(source);
         }
 
         /// <summary>
@@ -102,7 +101,7 @@ namespace Nop.Tests
             if (!string.Equals(actual, expected, StringComparison.InvariantCultureIgnoreCase))
             {
                 var message = string.Format("Expected {0} but was {1}", expected, actual);
-                throw new AssertionException(message);
+                throw new Xunit.Sdk.XunitException(message);
             }
         }
 
@@ -144,7 +143,7 @@ namespace Nop.Tests
                 if (filterByEnteties.Any(f => f == propertyInfo.Name))
                     continue;
                
-                Assert.AreEqual(values[propertyInfo.Name], propertyInfo.GetValue(expected), string.Format("The property \"{0}.{1}\" of these objects is not equal", typeof(T).Name, propertyInfo.Name));
+                Assert.Equal(values[propertyInfo.Name], propertyInfo.GetValue(expected));
             }
 
             return actual;

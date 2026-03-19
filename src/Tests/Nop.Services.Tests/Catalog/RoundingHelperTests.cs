@@ -1,4 +1,5 @@
-﻿using Autofac;
+using Autofac;
+using Moq;
 using Nop.Core;
 using Nop.Core.Domain.Directory;
 using Nop.Core.Infrastructure;
@@ -6,27 +7,26 @@ using Nop.Core.Infrastructure.DependencyManagement;
 using Nop.Services.Catalog;
 using Nop.Tests;
 using NUnit.Framework;
-using Rhino.Mocks;
 
 namespace Nop.Services.Tests.Catalog
 {
     [TestFixture]
     public class RoundingHelperTests : ServiceTest
     {
-        private IWorkContext _workContext;
+        private Mock<IWorkContext> _workContextMock;
 
         [SetUp]
         public new void SetUp()
         {
-            _workContext = MockRepository.GenerateMock<IWorkContext>();
-            _workContext.Expect(w => w.WorkingCurrency).Return(new Currency { RoundingType = RoundingType.Rounding001 });
+            _workContextMock = new Mock<IWorkContext>();
+            _workContextMock.Setup(w => w.WorkingCurrency).Returns(new Currency { RoundingType = RoundingType.Rounding001 });
             
-            var nopEngine = MockRepository.GenerateMock<NopEngine>();
-            var containe = MockRepository.GenerateMock<IContainer>();
-            var containerManager = MockRepository.GenerateMock<ContainerManager>(containe);
-            nopEngine.Expect(x => x.ContainerManager).Return(containerManager);
-            containerManager.Expect(x => x.Resolve<IWorkContext>()).Return(_workContext);
-            EngineContext.Replace(nopEngine);
+            var nopEngine = new Mock<NopEngine>();
+            var containe = new Mock<IContainer>();
+            var containerManager = new Mock<ContainerManager>(containe.Object);
+            nopEngine.Setup(x => x.ContainerManager).Returns(containerManager.Object);
+            containerManager.Setup(x => x.Resolve<IWorkContext>()).Returns(_workContextMock.Object);
+            EngineContext.Replace(nopEngine.Object);
         }
 
         [OneTimeTearDown]

@@ -1,13 +1,12 @@
-﻿using Nop.Core.Domain.Configuration;
+using Nop.Core.Domain.Configuration;
 using Nop.Tests;
-using NUnit.Framework;
+using Xunit;
 
 namespace Nop.Core.Tests.Domain.Configuration
 {
-    [TestFixture]
     public class SettingTestFixture
     {
-        [Test]
+        [Fact]
         public void Can_create_setting()
         {
             var setting = new Setting("Setting1", "Value1");

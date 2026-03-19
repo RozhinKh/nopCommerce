@@ -1,18 +1,11 @@
-﻿using Nop.Tests;
-using NUnit.Framework;
+using Nop.Tests;
+using Xunit;
 
 namespace Nop.Data.Tests.Catalog
 {
-    [TestFixture]
     public class BackInStockSubscriptionPersistenceTests : PersistenceTest
     {
-        [OneTimeSetUp]
-        public override void SetUp()
-        {
-            base.SetUp();
-        }
-
-        [Test]
+        [Fact]
         public void Can_save_and_load_backInStockSubscription()
         {
             var backInStockSubscription = this.GetTestBackInStockSubscription();

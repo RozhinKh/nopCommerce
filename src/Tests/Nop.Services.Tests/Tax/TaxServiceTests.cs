@@ -1,5 +1,6 @@
-﻿using System;
+using System;
 using System.Linq;
+using Moq;
 using Nop.Core;
 using Nop.Core.Domain.Catalog;
 using Nop.Core.Domain.Common;
@@ -14,23 +15,22 @@ using Nop.Services.Logging;
 using Nop.Services.Tax;
 using Nop.Tests;
 using NUnit.Framework;
-using Rhino.Mocks;
 
 namespace Nop.Services.Tests.Tax
 {
     [TestFixture]
     public class TaxServiceTests : ServiceTest
     {
-        private IAddressService _addressService;
+        private Mock<IAddressService> _addressServiceMock;
         private IWorkContext _workContext;
         private IStoreContext _storeContext;
         private TaxSettings _taxSettings;
-        private IEventPublisher _eventPublisher;
+        private Mock<IEventPublisher> _eventPublisherMock;
         private ITaxService _taxService;
-        private IGeoLookupService _geoLookupService;
-        private ICountryService _countryService;
-        private IStateProvinceService _stateProvinceService;
-        private ILogger _logger;
+        private Mock<IGeoLookupService> _geoLookupServiceMock;
+        private Mock<ICountryService> _countryServiceMock;
+        private Mock<IStateProvinceService> _stateProvinceServiceMock;
+        private Mock<ILogger> _loggerMock;
         private CustomerSettings _customerSettings;
         private ShippingSettings _shippingSettings;
         private AddressSettings _addressSettings;
@@ -44,25 +44,25 @@ namespace Nop.Services.Tests.Tax
             _workContext = null;
             _storeContext = null;
 
-            _addressService = MockRepository.GenerateMock<IAddressService>();
+            _addressServiceMock = new Mock<IAddressService>();
             //default tax address
-            _addressService.Expect(x => x.GetAddressById(_taxSettings.DefaultTaxAddressId)).Return(new Address { Id = _taxSettings.DefaultTaxAddressId });
+            _addressServiceMock.Setup(x => x.GetAddressById(_taxSettings.DefaultTaxAddressId)).Returns(new Address { Id = _taxSettings.DefaultTaxAddressId });
 
             var pluginFinder = new PluginFinder();
 
-            _eventPublisher = MockRepository.GenerateMock<IEventPublisher>();
-            _eventPublisher.Expect(x => x.Publish(Arg<object>.Is.Anything));
+            _eventPublisherMock = new Mock<IEventPublisher>();
+            _eventPublisherMock.Setup(x => x.Publish(It.IsAny<object>()));
 
-            _geoLookupService = MockRepository.GenerateMock<IGeoLookupService>();
-            _countryService = MockRepository.GenerateMock<ICountryService>();
-            _stateProvinceService = MockRepository.GenerateMock<IStateProvinceService>();
-            _logger = MockRepository.GenerateMock<ILogger>();
+            _geoLookupServiceMock = new Mock<IGeoLookupService>();
+            _countryServiceMock = new Mock<ICountryService>();
+            _stateProvinceServiceMock = new Mock<IStateProvinceService>();
+            _loggerMock = new Mock<ILogger>();
             _customerSettings = new CustomerSettings();
             _shippingSettings = new ShippingSettings();
             _addressSettings = new AddressSettings();
 
-            _taxService = new TaxService(_addressService, _workContext, _storeContext, _taxSettings,
-                pluginFinder, _geoLookupService, _countryService, _stateProvinceService, _logger,
+            _taxService = new TaxService(_addressServiceMock.Object, _workContext, _storeContext, _taxSettings,
+                pluginFinder, _geoLookupServiceMock.Object, _countryServiceMock.Object, _stateProvinceServiceMock.Object, _loggerMock.Object,
                 _customerSettings, _shippingSettings, _addressSettings);
         }
 
@@ -125,7 +125,7 @@ namespace Nop.Services.Tests.Tax
             customerRole.TaxExempt = false;
             _taxService.IsTaxExempt(null, customer).ShouldEqual(false);
 
-            //if role is not active, weshould ignore 'TaxExempt' property
+            //if role is not active, we should ignore 'TaxExempt' property
             customerRole.Active = false;
             _taxService.IsTaxExempt(null, customer).ShouldEqual(false);
         }

@@ -1,5 +1,7 @@
-﻿using System;
-using System.Web.Mvc;
+using System;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Nop.Core;
 using Nop.Core.Domain.Security;
 using Nop.Core.Infrastructure;
@@ -8,9 +10,9 @@ using Nop.Services.Logging;
 namespace Nop.Web.Framework.Security.Honeypot
 {
     [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class, Inherited = true, AllowMultiple = true)]
-    public class HoneypotValidatorAttribute : FilterAttribute, IAuthorizationFilter
+    public class HoneypotValidatorAttribute : Attribute, IAsyncAuthorizationFilter
     {
-        public void OnAuthorization(AuthorizationContext filterContext)
+        public async Task OnAuthorizationAsync(AuthorizationFilterContext filterContext)
         {
             if (filterContext == null)
                 throw new ArgumentNullException("filterContext");
@@ -26,7 +28,7 @@ namespace Nop.Web.Framework.Security.Honeypot
                     var logger = EngineContext.Current.Resolve<ILogger>();
                     logger.Warning("A bot detected. Honeypot.");
 
-                    //filterContext.Result = new HttpUnauthorizedResult();
+                    //filterContext.Result = new UnauthorizedResult();
                     var webHelper = EngineContext.Current.Resolve<IWebHelper>();
                     string url = webHelper.GetThisPageUrl(true);
                     filterContext.Result = new RedirectResult(url);

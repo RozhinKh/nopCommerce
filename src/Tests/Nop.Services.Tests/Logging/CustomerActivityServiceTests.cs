@@ -1,5 +1,6 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
+using Moq;
 using Nop.Core;
 using Nop.Core.Caching;
 using Nop.Core.Data;
@@ -8,7 +9,6 @@ using Nop.Core.Domain.Logging;
 using Nop.Services.Logging;
 using Nop.Tests;
 using NUnit.Framework;
-using Rhino.Mocks;
 
 namespace Nop.Services.Tests.Logging
 {
@@ -16,14 +16,14 @@ namespace Nop.Services.Tests.Logging
     public class CustomerActivityServiceTests : ServiceTest
     {
         private ICacheManager _cacheManager;
-        private IRepository<ActivityLog> _activityLogRepository;
-        private IRepository<ActivityLogType> _activityLogTypeRepository;
-        private IWorkContext _workContext;
+        private Mock<IRepository<ActivityLog>> _activityLogRepositoryMock;
+        private Mock<IRepository<ActivityLogType>> _activityLogTypeRepositoryMock;
+        private Mock<IWorkContext> _workContextMock;
         private ICustomerActivityService _customerActivityService;
         private ActivityLogType _activityType1, _activityType2;
         private ActivityLog _activity1, _activity2;
         private Customer _customer1, _customer2;
-        private IWebHelper _webHelper;
+        private Mock<IWebHelper> _webHelperMock;
 
         [SetUp]
         public new void SetUp()
@@ -71,13 +71,13 @@ namespace Nop.Services.Tests.Logging
                 Customer = _customer2
             };
             _cacheManager = new NopNullCache();
-            _workContext = MockRepository.GenerateMock<IWorkContext>();
-            _webHelper = MockRepository.GenerateMock<IWebHelper>();
-            _activityLogRepository = MockRepository.GenerateMock<IRepository<ActivityLog>>();
-            _activityLogTypeRepository = MockRepository.GenerateMock<IRepository<ActivityLogType>>();
-            _activityLogTypeRepository.Expect(x => x.Table).Return(new List<ActivityLogType> { _activityType1, _activityType2 }.AsQueryable());
-            _activityLogRepository.Expect(x => x.Table).Return(new List<ActivityLog> { _activity1, _activity2 }.AsQueryable());
-            _customerActivityService = new CustomerActivityService(_cacheManager, _activityLogRepository, _activityLogTypeRepository, _workContext, null, null, null, _webHelper);
+            _workContextMock = new Mock<IWorkContext>();
+            _webHelperMock = new Mock<IWebHelper>();
+            _activityLogRepositoryMock = new Mock<IRepository<ActivityLog>>();
+            _activityLogTypeRepositoryMock = new Mock<IRepository<ActivityLogType>>();
+            _activityLogTypeRepositoryMock.Setup(x => x.Table).Returns(new List<ActivityLogType> { _activityType1, _activityType2 }.AsQueryable());
+            _activityLogRepositoryMock.Setup(x => x.Table).Returns(new List<ActivityLog> { _activity1, _activity2 }.AsQueryable());
+            _customerActivityService = new CustomerActivityService(_cacheManager, _activityLogRepositoryMock.Object, _activityLogTypeRepositoryMock.Object, _workContextMock.Object, null, null, null, _webHelperMock.Object);
         }
 
         [Test]

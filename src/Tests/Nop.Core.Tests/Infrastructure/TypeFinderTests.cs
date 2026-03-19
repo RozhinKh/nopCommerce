@@ -1,14 +1,13 @@
-﻿using System.Linq;
+using System.Linq;
 using Nop.Core.Infrastructure;
 using Nop.Tests;
-using NUnit.Framework;
+using Xunit;
 
 namespace Nop.Core.Tests.Infrastructure
 {
-    [TestFixture]
     public class TypeFinderTests
     {
-        [Test]
+        [Fact]
         public void TypeFinder_Benchmark_Findings()
         {
             var finder = new AppDomainTypeFinder();

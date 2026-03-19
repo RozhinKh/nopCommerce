@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using Moq;
 using Nop.Core.Caching;
 using Nop.Core.Data;
 using Nop.Core.Domain.Directory;
@@ -10,17 +11,16 @@ using Nop.Services.Events;
 using Nop.Services.Stores;
 using Nop.Tests;
 using NUnit.Framework;
-using Rhino.Mocks;
 
 namespace Nop.Services.Tests.Directory
 {
     [TestFixture]
     public class CurrencyServiceTests : ServiceTest
     {
-        private IRepository<Currency> _currencyRepository;
-        private IStoreMappingService _storeMappingService;
+        private Mock<IRepository<Currency>> _currencyRepositoryMock;
+        private Mock<IStoreMappingService> _storeMappingServiceMock;
         private CurrencySettings _currencySettings;
-        private IEventPublisher _eventPublisher;
+        private Mock<IEventPublisher> _eventPublisherMock;
         private ICurrencyService _currencyService;
 
         private Currency currencyUSD, currencyRUR, currencyEUR;
@@ -70,13 +70,13 @@ namespace Nop.Services.Tests.Directory
                 UpdatedOnUtc = DateTime.UtcNow,
                 RoundingType = RoundingType.Rounding001
             };
-            _currencyRepository = MockRepository.GenerateMock<IRepository<Currency>>();
-            _currencyRepository.Expect(x => x.Table).Return(new List<Currency> { currencyUSD, currencyEUR, currencyRUR }.AsQueryable());
-            _currencyRepository.Expect(x => x.GetById(currencyUSD.Id)).Return(currencyUSD);
-            _currencyRepository.Expect(x => x.GetById(currencyEUR.Id)).Return(currencyEUR);
-            _currencyRepository.Expect(x => x.GetById(currencyRUR.Id)).Return(currencyRUR);
+            _currencyRepositoryMock = new Mock<IRepository<Currency>>();
+            _currencyRepositoryMock.Setup(x => x.Table).Returns(new List<Currency> { currencyUSD, currencyEUR, currencyRUR }.AsQueryable());
+            _currencyRepositoryMock.Setup(x => x.GetById(currencyUSD.Id)).Returns(currencyUSD);
+            _currencyRepositoryMock.Setup(x => x.GetById(currencyEUR.Id)).Returns(currencyEUR);
+            _currencyRepositoryMock.Setup(x => x.GetById(currencyRUR.Id)).Returns(currencyRUR);
 
-            _storeMappingService = MockRepository.GenerateMock<IStoreMappingService>();
+            _storeMappingServiceMock = new Mock<IStoreMappingService>();
 
             var cacheManager = new NopNullCache();
             
@@ -84,13 +84,13 @@ namespace Nop.Services.Tests.Directory
             _currencySettings.PrimaryStoreCurrencyId = currencyUSD.Id;
             _currencySettings.PrimaryExchangeRateCurrencyId = currencyEUR.Id;
 
-            _eventPublisher = MockRepository.GenerateMock<IEventPublisher>();
-            _eventPublisher.Expect(x => x.Publish(Arg<object>.Is.Anything));
+            _eventPublisherMock = new Mock<IEventPublisher>();
+            _eventPublisherMock.Setup(x => x.Publish(It.IsAny<object>()));
             
             var pluginFinder = new PluginFinder();
             _currencyService = new CurrencyService(cacheManager,
-                _currencyRepository, _storeMappingService, 
-                _currencySettings, pluginFinder, _eventPublisher);
+                _currencyRepositoryMock.Object, _storeMappingServiceMock.Object, 
+                _currencySettings, pluginFinder, _eventPublisherMock.Object);
         }
         
         [Test]

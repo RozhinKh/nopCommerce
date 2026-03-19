@@ -1,5 +1,6 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
+using Moq;
 using Nop.Core.Caching;
 using Nop.Core.Data;
 using Nop.Core.Domain.Directory;
@@ -7,17 +8,16 @@ using Nop.Services.Directory;
 using Nop.Services.Events;
 using Nop.Tests;
 using NUnit.Framework;
-using Rhino.Mocks;
 
 namespace Nop.Services.Tests.Directory
 {
     [TestFixture]
     public class MeasureServiceTests : ServiceTest
     {
-        private IRepository<MeasureDimension> _measureDimensionRepository;
-        private IRepository<MeasureWeight> _measureWeightRepository;
+        private Mock<IRepository<MeasureDimension>> _measureDimensionRepositoryMock;
+        private Mock<IRepository<MeasureWeight>> _measureWeightRepositoryMock;
         private MeasureSettings _measureSettings;
-        private IEventPublisher _eventPublisher;
+        private Mock<IEventPublisher> _eventPublisherMock;
         private IMeasureService _measureService;
 
         private MeasureDimension measureDimension1, measureDimension2, measureDimension3, measureDimension4;
@@ -94,19 +94,19 @@ namespace Nop.Services.Tests.Directory
                 DisplayOrder = 4,
             };
 
-            _measureDimensionRepository = MockRepository.GenerateMock<IRepository<MeasureDimension>>();
-            _measureDimensionRepository.Expect(x => x.Table).Return(new List<MeasureDimension> { measureDimension1, measureDimension2, measureDimension3, measureDimension4 }.AsQueryable());
-            _measureDimensionRepository.Expect(x => x.GetById(measureDimension1.Id)).Return(measureDimension1);
-            _measureDimensionRepository.Expect(x => x.GetById(measureDimension2.Id)).Return(measureDimension2);
-            _measureDimensionRepository.Expect(x => x.GetById(measureDimension3.Id)).Return(measureDimension3);
-            _measureDimensionRepository.Expect(x => x.GetById(measureDimension4.Id)).Return(measureDimension4);
+            _measureDimensionRepositoryMock = new Mock<IRepository<MeasureDimension>>();
+            _measureDimensionRepositoryMock.Setup(x => x.Table).Returns(new List<MeasureDimension> { measureDimension1, measureDimension2, measureDimension3, measureDimension4 }.AsQueryable());
+            _measureDimensionRepositoryMock.Setup(x => x.GetById(measureDimension1.Id)).Returns(measureDimension1);
+            _measureDimensionRepositoryMock.Setup(x => x.GetById(measureDimension2.Id)).Returns(measureDimension2);
+            _measureDimensionRepositoryMock.Setup(x => x.GetById(measureDimension3.Id)).Returns(measureDimension3);
+            _measureDimensionRepositoryMock.Setup(x => x.GetById(measureDimension4.Id)).Returns(measureDimension4);
 
-            _measureWeightRepository = MockRepository.GenerateMock<IRepository<MeasureWeight>>();
-            _measureWeightRepository.Expect(x => x.Table).Return(new List<MeasureWeight> { measureWeight1, measureWeight2, measureWeight3, measureWeight4 }.AsQueryable());
-            _measureWeightRepository.Expect(x => x.GetById(measureWeight1.Id)).Return(measureWeight1);
-            _measureWeightRepository.Expect(x => x.GetById(measureWeight2.Id)).Return(measureWeight2);
-            _measureWeightRepository.Expect(x => x.GetById(measureWeight3.Id)).Return(measureWeight3);
-            _measureWeightRepository.Expect(x => x.GetById(measureWeight4.Id)).Return(measureWeight4);
+            _measureWeightRepositoryMock = new Mock<IRepository<MeasureWeight>>();
+            _measureWeightRepositoryMock.Setup(x => x.Table).Returns(new List<MeasureWeight> { measureWeight1, measureWeight2, measureWeight3, measureWeight4 }.AsQueryable());
+            _measureWeightRepositoryMock.Setup(x => x.GetById(measureWeight1.Id)).Returns(measureWeight1);
+            _measureWeightRepositoryMock.Setup(x => x.GetById(measureWeight2.Id)).Returns(measureWeight2);
+            _measureWeightRepositoryMock.Setup(x => x.GetById(measureWeight3.Id)).Returns(measureWeight3);
+            _measureWeightRepositoryMock.Setup(x => x.GetById(measureWeight4.Id)).Returns(measureWeight4);
 
 
             var cacheManager = new NopNullCache();
@@ -115,13 +115,13 @@ namespace Nop.Services.Tests.Directory
             _measureSettings.BaseDimensionId = measureDimension1.Id; //inch(es)
             _measureSettings.BaseWeightId = measureWeight2.Id; //lb(s)
 
-            _eventPublisher = MockRepository.GenerateMock<IEventPublisher>();
-            _eventPublisher.Expect(x => x.Publish(Arg<object>.Is.Anything));
+            _eventPublisherMock = new Mock<IEventPublisher>();
+            _eventPublisherMock.Setup(x => x.Publish(It.IsAny<object>()));
 
             _measureService = new MeasureService(cacheManager,
-                _measureDimensionRepository,
-                _measureWeightRepository,
-                _measureSettings, _eventPublisher);
+                _measureDimensionRepositoryMock.Object,
+                _measureWeightRepositoryMock.Object,
+                _measureSettings, _eventPublisherMock.Object);
         }
 
         [Test]

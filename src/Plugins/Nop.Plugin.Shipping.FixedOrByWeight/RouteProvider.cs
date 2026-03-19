@@ -1,37 +1,23 @@
-﻿using System.Web.Mvc;
-using System.Web.Routing;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
 using Nop.Web.Framework.Mvc.Routes;
 
 namespace Nop.Plugin.Shipping.FixedOrByWeight
 {
     public partial class RouteProvider : IRouteProvider
     {
-        public void RegisterRoutes(RouteCollection routes)
+        public void RegisterRoutes(IEndpointRouteBuilder endpointRouteBuilder)
         {
-            routes.MapRoute("Plugin.Shipping.FixedOrByWeight.Configure",
-                 "Plugins/FixedOrByWeight/Configure",
-                 new { controller = "FixedOrByWeight", action = "Configure", },
-                 new[] { "Nop.Plugin.Shipping.FixedOrByWeight.Controllers" }
-            );
-
-            routes.MapRoute("Plugin.Shipping.FixedOrByWeight.AddRateByWeighPopup",
-                 "Plugins/FixedOrByWeight/AddRateByWeighPopup",
-                 new { controller = "FixedOrByWeight", action = "AddRateByWeighPopup" },
-                 new[] { "Nop.Plugin.Shipping.FixedOrByWeight.Controllers" }
-            );
-
-            routes.MapRoute("Plugin.Shipping.FixedOrByWeight.EditRateByWeighPopup",
-                 "Plugins/FixedOrByWeight/EditRateByWeighPopup",
-                 new { controller = "FixedOrByWeight", action = "EditRateByWeighPopup" },
-                 new[] { "Nop.Plugin.Shipping.FixedOrByWeight.Controllers" }
+            endpointRouteBuilder.MapControllerRoute(
+                name: "Plugin.Shipping.FixedOrByWeight.Configure",
+                pattern: "Plugins/ShippingFixedOrByWeight/Configure",
+                defaults: new { controller = "ShippingFixedOrByWeight", action = "Configure" }
             );
         }
+
         public int Priority
         {
-            get
-            {
-                return 0;
-            }
+            get { return 0; }
         }
     }
 }

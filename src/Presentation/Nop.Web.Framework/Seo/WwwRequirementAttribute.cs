@@ -1,5 +1,7 @@
-﻿using System;
-using System.Web.Mvc;
+using System;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Nop.Core;
 using Nop.Core.Data;
 using Nop.Core.Domain.Seo;
@@ -8,28 +10,25 @@ using Nop.Core.Infrastructure;
 namespace Nop.Web.Framework.Seo
 {
     [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, Inherited = true, AllowMultiple = false)]
-    public class WwwRequirementAttribute : FilterAttribute, IAuthorizationFilter
+    public class WwwRequirementAttribute : Attribute, IAsyncAuthorizationFilter
     {
-        public virtual void OnAuthorization(AuthorizationContext filterContext)
+        public async Task OnAuthorizationAsync(AuthorizationFilterContext filterContext)
         {
             if (filterContext == null)
                 throw new ArgumentNullException("filterContext");
 
-            //don't apply filter to child methods
-            if (filterContext.IsChildAction)
-                return;
-
             // only redirect for GET requests, 
             // otherwise the browser might not propagate the verb and request body correctly.
-            if (!String.Equals(filterContext.HttpContext.Request.HttpMethod, "GET", StringComparison.OrdinalIgnoreCase))
+            if (!String.Equals(filterContext.HttpContext.Request.Method, "GET", StringComparison.OrdinalIgnoreCase))
                 return;
 
             //ignore this rule for localhost
-            if (filterContext.HttpContext.Request.IsLocal)
+            if (filterContext.HttpContext.Connection.RemoteIpAddress.IsLoopback)
                 return;
 
             if (!DataSettingsHelper.DatabaseIsInstalled())
                 return;
+                
             var seoSettings = EngineContext.Current.Resolve<SeoSettings>();
 
             switch (seoSettings.WwwRequirement)

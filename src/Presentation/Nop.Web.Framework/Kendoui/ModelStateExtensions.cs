@@ -1,24 +1,28 @@
-﻿
 using System.Collections.Generic;
 using System.Linq;
-using System.Web.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Nop.Web.Framework.Kendoui
 {
+    /// <summary>
+    /// ASP.NET Core extension methods for ModelStateDictionary
+    /// </summary>
     public static class ModelStateExtensions
     {
-        private static string GetErrorMessage(ModelError error, ModelState modelState)
+        private static string GetErrorMessage(ModelError error, ModelStateEntry modelState)
         {
             if (!string.IsNullOrEmpty(error.ErrorMessage))
             {
                 return error.ErrorMessage;
             }
-            if (modelState.Value == null)
+            if (modelState.RawValue == null)
             {
                 return error.ErrorMessage;
             }
-            var args = new object[] { modelState.Value.AttemptedValue };
-            return string.Format("ValueNotValidForProperty=The value '{0}' is invalid", args);
+            var attemptedValue = modelState.RawValue is string[] arr && arr.Length > 0 ? arr[0] : modelState.RawValue?.ToString();
+            if (string.IsNullOrEmpty(attemptedValue))
+                return error.ErrorMessage;
+            return string.Format("ValueNotValidForProperty=The value '{0}' is invalid", attemptedValue);
         }
 
         public static object SerializeErrors(this ModelStateDictionary modelState)
@@ -27,7 +31,7 @@ namespace Nop.Web.Framework.Kendoui
                 .ToDictionary(entry => entry.Key, entry => SerializeModelState(entry.Value));
         }
 
-        private static Dictionary<string, object> SerializeModelState(ModelState modelState)
+        private static Dictionary<string, object> SerializeModelState(ModelStateEntry modelState)
         {
             var dictionary = new Dictionary<string, object>();
             dictionary["errors"] = modelState.Errors.Select(x => GetErrorMessage(x, modelState)).ToArray();

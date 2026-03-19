@@ -1,7 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Web.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Nop.Core;
 using Nop.Core.Domain.Customers;
 using Nop.Core.Infrastructure;
@@ -58,20 +58,10 @@ namespace Nop.Web.Framework.Controllers
         /// <returns>Result</returns>
         public virtual string RenderPartialViewToString(string viewName, object model)
         {
-            //Original source code: http://craftycodeblog.com/2010/05/15/asp-net-mvc-render-partial-view-to-string/
-            if (string.IsNullOrEmpty(viewName))
-                viewName = this.ControllerContext.RouteData.GetRequiredString("action");
-
-            this.ViewData.Model = model;
-
-            using (var sw = new StringWriter())
-            {
-                ViewEngineResult viewResult = System.Web.Mvc.ViewEngines.Engines.FindPartialView(this.ControllerContext, viewName);
-                var viewContext = new ViewContext(this.ControllerContext, viewResult.View, this.ViewData, this.TempData, sw);
-                viewResult.View.Render(viewContext, sw);
-
-                return sw.GetStringBuilder().ToString();
-            }
+            //TODO: ASP.NET Core view rendering to string - needs refactoring with IRazorViewEngine or similar
+            //Original MVC5 code used System.Web.Mvc.ViewEngines.Engines which is not available in ASP.NET Core
+            //This would require injecting view rendering services or using a different approach
+            throw new NotImplementedException("RenderPartialViewToString requires refactoring for ASP.NET Core");
         }
 
 

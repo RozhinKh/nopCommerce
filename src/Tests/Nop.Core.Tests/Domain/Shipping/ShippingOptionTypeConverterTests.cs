@@ -1,28 +1,26 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using Nop.Core.Domain.Shipping;
 using Nop.Tests;
-using NUnit.Framework;
+using Xunit;
 
 namespace Nop.Core.Tests.Domain.Shipping
 {
-    [TestFixture]
     public class ShippingOptionTypeConverterTests
     {
-        [SetUp]
-        public void SetUp()
+        public ShippingOptionTypeConverterTests()
         {
             TypeDescriptor.AddAttributes(typeof(ShippingOption),
                 new TypeConverterAttribute(typeof(ShippingOptionTypeConverter)));
         }
 
-        [Test]
+        [Fact]
         public void Can_get_type_converter()
         {
             var converter = TypeDescriptor.GetConverter(typeof(ShippingOption));
             converter.GetType().ShouldEqual(typeof(ShippingOptionTypeConverter));
         }
 
-        [Test]
+        [Fact]
         public void Can_convert_shippingOption_to_string_and_back()
         {
             var shippingOptionInput = new ShippingOption

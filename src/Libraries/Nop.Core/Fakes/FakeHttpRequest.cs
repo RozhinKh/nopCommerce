@@ -1,13 +1,15 @@
-﻿using System;
+using System;
 using System.Collections.Specialized;
-using System.Web;
-using System.Web.Mvc;
+using Microsoft.AspNetCore.Http;
 
 namespace Nop.Core.Fakes
 {
-    public class FakeHttpRequest : HttpRequestBase
+    /// <summary>
+    /// Fake HTTP request for testing purposes.
+    /// In ASP.NET Core, this wraps HttpRequest.
+    /// </summary>
+    public class FakeHttpRequest : HttpRequest
     {
-        private readonly HttpCookieCollection _cookies;
         private readonly NameValueCollection _formParams;
         private readonly NameValueCollection _queryStringParams;
         private readonly NameValueCollection _headers;
@@ -16,144 +18,155 @@ namespace Nop.Core.Fakes
         private readonly Uri _url;
         private readonly Uri _urlReferrer;
         private readonly string _httpMethod;
+        private readonly IRequestCookieCollection _cookies;
 
         public FakeHttpRequest(string relativeUrl, string method,
             NameValueCollection formParams, NameValueCollection queryStringParams,
-            HttpCookieCollection cookies, NameValueCollection serverVariables)
+            NameValueCollection serverVariables)
         {
-            _httpMethod = method;
+            _httpMethod = method ?? "GET";
             _relativeUrl = relativeUrl;
             _formParams = formParams;
             _queryStringParams = queryStringParams;
-            _cookies = cookies;
             _serverVariables = serverVariables;
+            _headers = new NameValueCollection();
+            _cookies = new FakeCookieCollection();
+
             //ensure collections are not null
             if (_formParams == null)
                 _formParams = new NameValueCollection();
             if (_queryStringParams == null)
                 _queryStringParams = new NameValueCollection();
-            if (_cookies == null)
-                _cookies = new HttpCookieCollection();
             if (_serverVariables == null)
                 _serverVariables = new NameValueCollection();
-            if (_headers == null)
-                _headers = new NameValueCollection();
         }
 
         public FakeHttpRequest(string relativeUrl, string method, Uri url, Uri urlReferrer,
             NameValueCollection formParams, NameValueCollection queryStringParams,
-            HttpCookieCollection cookies, NameValueCollection serverVariables)
-            : this(relativeUrl, method, formParams, queryStringParams, cookies, serverVariables)
+            NameValueCollection serverVariables)
+            : this(relativeUrl, method, formParams, queryStringParams, serverVariables)
         {
             _url = url;
             _urlReferrer = urlReferrer;
         }
 
         public FakeHttpRequest(string relativeUrl, Uri url, Uri urlReferrer)
-            : this(relativeUrl, HttpVerbs.Get.ToString("g"), url, urlReferrer, null, null, null, null)
+            : this(relativeUrl, "GET", url, urlReferrer, null, null, null)
         {
         }
 
-        public override NameValueCollection ServerVariables
+        public override NameValueCollection ServerVariables => _serverVariables;
+
+        public override IFormCollection Form
         {
             get
             {
-                return _serverVariables;
+                var dict = new Dictionary<string, Microsoft.Extensions.Primitives.StringValues>();
+                foreach (var key in _formParams.AllKeys)
+                {
+                    dict[key] = new Microsoft.Extensions.Primitives.StringValues(_formParams[key]);
+                }
+                return new FormCollection(dict);
             }
         }
 
-        public override NameValueCollection Form
+        public override IQueryCollection Query
         {
-            get { return _formParams; }
+            get
+            {
+                var dict = new Dictionary<string, Microsoft.Extensions.Primitives.StringValues>();
+                foreach (var key in _queryStringParams.AllKeys)
+                {
+                    dict[key] = new Microsoft.Extensions.Primitives.StringValues(_queryStringParams[key]);
+                }
+                return new QueryCollection(dict);
+            }
         }
 
-        public override NameValueCollection QueryString
+        public override IHeaderDictionary Headers
         {
-            get { return _queryStringParams; }
+            get
+            {
+                var dict = new Dictionary<string, Microsoft.Extensions.Primitives.StringValues>();
+                foreach (var key in _headers.AllKeys)
+                {
+                    dict[key] = new Microsoft.Extensions.Primitives.StringValues(_headers[key]);
+                }
+                return new HeaderDictionary(dict);
+            }
         }
 
-        public override NameValueCollection Headers
-        {
-            get { return _headers; }
-        }
+        public override IRequestCookieCollection Cookies => _cookies;
 
-        public override HttpCookieCollection Cookies
-        {
-            get { return _cookies; }
-        }
-
-        public override string AppRelativeCurrentExecutionFilePath
+        public override string Path
         {
             get { return _relativeUrl; }
         }
 
-        public override Uri Url
+        public override Uri Url => _url;
+
+        public override Uri UrlReferrer => _urlReferrer;
+
+        public override string PathInfo => "";
+
+        public override string Method
+        {
+            get { return _httpMethod; }
+        }
+
+        public override string Host => null;
+
+        public override bool IsHttps => false;
+
+        public override string Scheme => "http";
+
+        public override IHeaderDictionary Header => Headers;
+
+        public override long? ContentLength { get; set; }
+
+        public override string ContentType { get; set; }
+
+        public override Stream Body { get; set; }
+    }
+
+    /// <summary>
+    /// Fake cookie collection for testing.
+    /// </summary>
+    public class FakeCookieCollection : IRequestCookieCollection
+    {
+        private readonly Dictionary<string, string> _cookies = new Dictionary<string, string>();
+
+        public string this[string key]
         {
             get
             {
-                return _url;
+                _cookies.TryGetValue(key, out var value);
+                return value;
             }
         }
 
-        public override Uri UrlReferrer
+        public ICollection<string> Keys => _cookies.Keys;
+
+        public int Count => _cookies.Count;
+
+        public bool ContainsKey(string key)
         {
-            get
-            {
-                return _urlReferrer;
-            }
+            return _cookies.ContainsKey(key);
         }
 
-        public override string PathInfo
+        public IEnumerator<KeyValuePair<string, string>> GetEnumerator()
         {
-            get { return ""; }
+            return _cookies.GetEnumerator();
         }
 
-        public override string ApplicationPath
+        public bool TryGetValue(string key, out string value)
         {
-            get
-            {
-                //we know that relative paths always start with ~/
-                //ApplicationPath should start with /
-                if (_relativeUrl != null && _relativeUrl.StartsWith("~/"))
-                    return _relativeUrl.Remove(0, 1);
-                return null;
-            }
+            return _cookies.TryGetValue(key, out value);
         }
 
-        public override string HttpMethod
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator()
         {
-            get
-            {
-                return _httpMethod;
-            }
-        }
-
-        public override string UserHostAddress
-        {
-            get { return null; }
-        }
-
-        public override string RawUrl
-        {
-            get { return null; }
-        }
-
-        public override bool IsSecureConnection
-        {
-            get { return false; }
-        }
-
-        public override bool IsAuthenticated
-        {
-            get
-            {
-                return false;
-            }
-        }
-
-        public override string[] UserLanguages
-        {
-            get { return null; }
+            return _cookies.GetEnumerator();
         }
     }
 }

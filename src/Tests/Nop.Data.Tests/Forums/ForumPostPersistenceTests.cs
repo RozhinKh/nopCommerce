@@ -1,12 +1,11 @@
-﻿using Nop.Tests;
-using NUnit.Framework;
+using Nop.Tests;
+using Xunit;
 
 namespace Nop.Data.Tests.Forums
 {
-    [TestFixture]
     public class ForumPostPersistenceTests : PersistenceTest
     {
-        [Test]
+        [Fact]
         public void Can_save_and_load_forumpost()
         {
             var customer = this.GetTestCustomer();

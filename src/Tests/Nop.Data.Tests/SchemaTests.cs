@@ -1,13 +1,12 @@
-﻿using System.Data.Entity;
+using System.Data.Entity;
 using Nop.Tests;
-using NUnit.Framework;
+using Xunit;
 
 namespace Nop.Data.Tests
 {
-    [TestFixture]
     public class SchemaTests
     {
-        [Test]
+        [Fact]
         public void Can_generate_schema()
         {
             Database.SetInitializer<NopObjectContext>(null);

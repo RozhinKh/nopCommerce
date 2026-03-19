@@ -1,58 +1,57 @@
-﻿using System;
+using System;
 using Nop.Core.Infrastructure;
-using NUnit.Framework;
+using Xunit;
 
 namespace Nop.Core.Tests.Infrastructure
 {
-    [TestFixture]
     public class SingletonTests
     {
-        [Test]
+        [Fact]
         public void Singleton_IsNullByDefault()
         {
             var instance = Singleton<SingletonTests>.Instance;
-            Assert.That(instance, Is.Null);
+            Assert.Null(instance);
         }
 
-        [Test]
+        [Fact]
         public void Singletons_ShareSame_SingletonsDictionary()
         {
             Singleton<int>.Instance = 1;
             Singleton<double>.Instance = 2.0;
 
-            Assert.That(Singleton<int>.AllSingletons, Is.SameAs(Singleton<double>.AllSingletons));
-            Assert.That(Singleton.AllSingletons[typeof(int)], Is.EqualTo(1));
-            Assert.That(Singleton.AllSingletons[typeof(double)], Is.EqualTo(2.0));
+            Assert.Same(Singleton<int>.AllSingletons, Singleton<double>.AllSingletons);
+            Assert.Equal(1, Singleton.AllSingletons[typeof(int)]);
+            Assert.Equal(2.0, Singleton.AllSingletons[typeof(double)]);
         }
 
-        [Test]
+        [Fact]
         public void SingletonDictionary_IsCreatedByDefault()
         {
             var instance = SingletonDictionary<SingletonTests, object>.Instance;
-            Assert.That(instance, Is.Not.Null);
+            Assert.NotNull(instance);
         }
 
-        [Test]
+        [Fact]
         public void SingletonDictionary_CanStoreStuff()
         {
             var instance = SingletonDictionary<Type, SingletonTests>.Instance;
             instance[typeof(SingletonTests)] = this;
-            Assert.That(instance[typeof(SingletonTests)], Is.SameAs(this));
+            Assert.Same(this, instance[typeof(SingletonTests)]);
         }
 
-        [Test]
+        [Fact]
         public void SingletonList_IsCreatedByDefault()
         {
             var instance = SingletonList<SingletonTests>.Instance;
-            Assert.That(instance, Is.Not.Null);
+            Assert.NotNull(instance);
         }
 
-        [Test]
+        [Fact]
         public void SingletonList_CanStoreItems()
         {
             var instance = SingletonList<SingletonTests>.Instance;
             instance.Insert(0, this);
-            Assert.That(instance[0], Is.SameAs(this));
+            Assert.Same(this, instance[0]);
         }
     }
 }

@@ -1,13 +1,12 @@
-﻿using System.Linq;
+using System.Linq;
 using Nop.Tests;
-using NUnit.Framework;
+using Xunit;
 
 namespace Nop.Data.Tests.Blogs
 {
-    [TestFixture]
     public class BlogPostPersistenceTests : PersistenceTest
     {
-        [Test]
+        [Fact]
         public void Can_save_and_load_blogPost()
         {
             var blogPost = this.GetTestBlogPost();
@@ -20,7 +19,7 @@ namespace Nop.Data.Tests.Blogs
             fromDb.Language.PropertiesShouldEqual(blogPost.Language);
         }
 
-        [Test]
+        [Fact]
         public void Can_save_and_load_blogPost_with_blogComments()
         {
             var blogPost = this.GetTestBlogPost();

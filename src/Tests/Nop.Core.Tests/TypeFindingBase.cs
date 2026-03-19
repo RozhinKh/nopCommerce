@@ -1,7 +1,6 @@
-﻿using System;
+using System;
 using Nop.Core.Infrastructure;
 using Nop.Tests;
-using NUnit.Framework;
 
 namespace Nop.Core.Tests
 {
@@ -11,10 +10,8 @@ namespace Nop.Core.Tests
 
         protected abstract Type[] GetTypes();
 
-        [SetUp]
-        public override void SetUp()
+        public TypeFindingBase()
         {
-            base.SetUp();
             typeFinder = new Fakes.FakeTypeFinder(typeof(TypeFindingBase).Assembly, GetTypes());
         }
     }

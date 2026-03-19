@@ -1,13 +1,12 @@
-﻿using System;
+using System;
 using Nop.Tests;
-using NUnit.Framework;
+using Xunit;
 
 namespace Nop.Core.Tests
 {
-    [TestFixture]
     public class CommonHelperEmailValidatorTests
     {
-        [Test]
+        [Fact]
         public void When_the_text_is_a_valid_email_address_then_the_validator_should_pass()
         {
             string email = "testperson@gmail.com";
@@ -15,7 +14,7 @@ namespace Nop.Core.Tests
             result.ShouldEqual(true);
         }
 
-        [Test]
+        [Fact]
         public void When_the_text_is_a_valid_email_address_including_plus_validator_should_pass()
         {
             string email = "testperson+label@gmail.com";
@@ -23,7 +22,7 @@ namespace Nop.Core.Tests
             result.ShouldEqual(true);
         }
 
-        [Test]
+        [Fact]
         public void When_the_text_is_null_then_the_validator_should_fail()
         {
             string email = null;
@@ -31,7 +30,7 @@ namespace Nop.Core.Tests
             result.ShouldEqual(false);
         }
 
-        [Test]
+        [Fact]
         public void When_the_text_is_empty_then_the_validator_should_fail()
         {
             string email = String.Empty;
@@ -39,7 +38,7 @@ namespace Nop.Core.Tests
             result.ShouldEqual(false);
         }
 
-        [Test]
+        [Fact]
         public void When_the_text_is_not_a_valid_email_address_then_the_validator_should_fail()
         {
             string email = "testperso";
@@ -48,7 +47,7 @@ namespace Nop.Core.Tests
         }
 
 
-        [Test]
+        [Fact]
         public void This_should_not_hang()
         {
             string email = "thisisaverylongstringcodeplex.com";
@@ -56,7 +55,7 @@ namespace Nop.Core.Tests
             result.ShouldEqual(false);
         }
 
-        [Test]
+        [Fact]
         public void When_email_address_contains_upper_cases_then_the_validator_should_pass()
         {
             string email = "testperson@gmail.com";

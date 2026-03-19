@@ -1,15 +1,16 @@
-﻿using System.Web.Mvc;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Nop.Core.Infrastructure;
 
 namespace Nop.Web.Framework.Security.Captcha
 {
-    public class CaptchaValidatorAttribute : ActionFilterAttribute
+    public class CaptchaValidatorAttribute : IAsyncActionFilter
     {
         private const string CHALLENGE_FIELD_KEY = "recaptcha_challenge_field";
         private const string RESPONSE_FIELD_KEY = "recaptcha_response_field";
         private const string G_RESPONSE_FIELD_KEY = "g-recaptcha-response";
 
-        public override void OnActionExecuting(ActionExecutingContext filterContext)
+        public async Task OnActionExecutionAsync(ActionExecutingContext filterContext, ActionExecutionDelegate next)
         {
             bool valid = false;
             var captchaChallengeValue = filterContext.HttpContext.Request.Form[CHALLENGE_FIELD_KEY];
@@ -23,7 +24,7 @@ namespace Nop.Web.Framework.Security.Captcha
                     var captchaValidtor = new GReCaptchaValidator(captchaSettings.ReCaptchaVersion)
                     {
                         SecretKey = captchaSettings.ReCaptchaPrivateKey,
-                        RemoteIp = filterContext.HttpContext.Request.UserHostAddress,
+                        RemoteIp = filterContext.HttpContext.Connection.RemoteIpAddress?.ToString(),
                         Response = captchaResponseValue ?? gCaptchaResponseValue,
                         Challenge = captchaChallengeValue
                     };
@@ -36,7 +37,7 @@ namespace Nop.Web.Framework.Security.Captcha
             //this will push the result value into a parameter in our Action  
             filterContext.ActionParameters["captchaValid"] = valid;
 
-            base.OnActionExecuting(filterContext);
+            await next();
         }
     }
 }

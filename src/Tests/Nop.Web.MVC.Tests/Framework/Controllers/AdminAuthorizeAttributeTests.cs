@@ -1,9 +1,9 @@
-﻿using System.Web.Mvc;
+using System.Web.Mvc;
 using System.Web.Routing;
+using Moq;
 using Nop.Core.Fakes;
 using Nop.Web.Framework.Controllers;
 using NUnit.Framework;
-using Rhino.Mocks;
 
 namespace Nop.Web.MVC.Tests.Framework.Controllers
 {
@@ -19,9 +19,9 @@ namespace Nop.Web.MVC.Tests.Framework.Controllers
 
         private AdminAuthorizeAttribute GetAdminAuthorizeAttribute(bool result)
         {
-            var attribute = MockRepository.GeneratePartialMock<AdminAuthorizeAttribute>();
-            attribute.Expect(x => x.HasAdminAccess()).Return(result);
-            return attribute;
+            var attributeMock = new Mock<AdminAuthorizeAttribute>();
+            attributeMock.Setup(x => x.HasAdminAccess()).Returns(result);
+            return attributeMock.Object;
         }
         private void TestActionThatShouldRequirePermission<TController>() where TController : ControllerBase, new()
         {

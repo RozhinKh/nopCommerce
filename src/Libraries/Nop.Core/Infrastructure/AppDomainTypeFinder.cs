@@ -1,9 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using System.Runtime.Loader;
 
 namespace Nop.Core.Infrastructure
 {
@@ -27,10 +28,10 @@ namespace Nop.Core.Infrastructure
 
         #region Properties
 
-        /// <summary>The app domain to look for types in.</summary>
-        public virtual AppDomain App
+        /// <summary>Gets the assembly load context to use for loading types.</summary>
+        protected virtual AssemblyLoadContext GetAssemblyLoadContext()
         {
-            get { return AppDomain.CurrentDomain; }
+            return AssemblyLoadContext.GetLoadContext(typeof(AppDomainTypeFinder).Assembly) ?? AssemblyLoadContext.Default;
         }
 
         /// <summary>Gets or sets whether Nop should iterate assemblies in the app domain when loading Nop types. Loading patterns are applied when loading these assemblies.</summary>
@@ -148,7 +149,7 @@ namespace Nop.Core.Infrastructure
             var assemblies = new List<Assembly>();
 
             if (LoadAppDomainAssemblies)
-                AddAssembliesInAppDomain(addedAssemblyNames, assemblies);
+                AddAssembliesInLoadContext(addedAssemblyNames, assemblies);
             AddConfiguredAssemblies(addedAssemblyNames, assemblies);
 
             return assemblies;
@@ -159,22 +160,34 @@ namespace Nop.Core.Infrastructure
         #region Utilities
 
         /// <summary>
-        /// Iterates all assemblies in the AppDomain and if it's name matches the configured patterns add it to our list.
+        /// Iterates all assemblies in the current load context and if its name matches the configured patterns add it to our list.
+        /// .NET 8 uses AssemblyLoadContext instead of AppDomain.
         /// </summary>
         /// <param name="addedAssemblyNames"></param>
         /// <param name="assemblies"></param>
-        private void AddAssembliesInAppDomain(List<string> addedAssemblyNames, List<Assembly> assemblies)
+        private void AddAssembliesInLoadContext(List<string> addedAssemblyNames, List<Assembly> assemblies)
         {
-            foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+            try
             {
-                if (Matches(assembly.FullName))
+                // In .NET Core/.NET 5+, we can enumerate assemblies currently loaded in the AssemblyLoadContext
+                var loadContext = GetAssemblyLoadContext();
+                foreach (Assembly assembly in loadContext.Assemblies)
                 {
-                    if (!addedAssemblyNames.Contains(assembly.FullName))
+                    if (Matches(assembly.FullName))
                     {
-                        assemblies.Add(assembly);
-                        addedAssemblyNames.Add(assembly.FullName);
+                        if (!addedAssemblyNames.Contains(assembly.FullName))
+                        {
+                            assemblies.Add(assembly);
+                            addedAssemblyNames.Add(assembly.FullName);
+                        }
                     }
                 }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error loading assemblies from AssemblyLoadContext: {ex.Message}");
+                if (!ignoreReflectionErrors)
+                    throw;
             }
         }
 
@@ -187,11 +200,20 @@ namespace Nop.Core.Infrastructure
         {
             foreach (string assemblyName in AssemblyNames)
             {
-                Assembly assembly = Assembly.Load(assemblyName);
-                if (!addedAssemblyNames.Contains(assembly.FullName))
+                try
                 {
-                    assemblies.Add(assembly);
-                    addedAssemblyNames.Add(assembly.FullName);
+                    Assembly assembly = Assembly.Load(assemblyName);
+                    if (!addedAssemblyNames.Contains(assembly.FullName))
+                    {
+                        assemblies.Add(assembly);
+                        addedAssemblyNames.Add(assembly.FullName);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"Error loading configured assembly '{assemblyName}': {ex.Message}");
+                    if (!ignoreReflectionErrors)
+                        throw;
                 }
             }
         }
@@ -229,10 +251,11 @@ namespace Nop.Core.Infrastructure
         }
 
         /// <summary>
-        /// Makes sure matching assemblies in the supplied folder are loaded in the app domain.
+        /// Makes sure matching assemblies in the supplied folder are loaded in the load context.
+        /// .NET 8 uses AssemblyLoadContext instead of AppDomain.
         /// </summary>
         /// <param name="directoryPath">
-        /// The physical path to a directory containing dlls to load in the app domain.
+        /// The physical path to a directory containing dlls to load.
         /// </param>
         protected virtual void LoadMatchingAssemblies(string directoryPath)
         {
@@ -254,19 +277,18 @@ namespace Nop.Core.Infrastructure
                     var an = AssemblyName.GetAssemblyName(dllPath);
                     if (Matches(an.FullName) && !loadedAssemblyNames.Contains(an.FullName))
                     {
-                        App.Load(an);
+                        // Load the assembly into the default load context
+                        var loadContext = GetAssemblyLoadContext();
+                        loadContext.LoadFromAssemblyPath(dllPath);
                     }
-
-                    //old loading stuff
-                    //Assembly a = Assembly.ReflectionOnlyLoadFrom(dllPath);
-                    //if (Matches(a.FullName) && !loadedAssemblyNames.Contains(a.FullName))
-                    //{
-                    //    App.Load(a.FullName);
-                    //}
                 }
                 catch (BadImageFormatException ex)
                 {
                     Trace.TraceError(ex.ToString());
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"Error loading assembly from '{dllPath}': {ex.Message}");
                 }
             }
         }

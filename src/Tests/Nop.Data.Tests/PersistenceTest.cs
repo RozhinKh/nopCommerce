@@ -1,17 +1,14 @@
-﻿using System.Data.Entity;
+using System.Data.Entity;
 using System.Data.Entity.Infrastructure;
 using Nop.Core;
-using NUnit.Framework;
 
 namespace Nop.Data.Tests
 {
-    [TestFixture]
     public abstract class PersistenceTest
     {
         protected NopObjectContext context;
 
-        [SetUp]
-        public virtual void SetUp()
+        public PersistenceTest()
         {
             //TODO fix compilation warning (below)
             #pragma warning disable 0618

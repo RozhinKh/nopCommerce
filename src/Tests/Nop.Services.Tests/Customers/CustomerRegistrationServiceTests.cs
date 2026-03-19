@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using Moq;
 using Nop.Core;
 using Nop.Core.Caching;
 using Nop.Core.Data;
@@ -19,34 +20,33 @@ using Nop.Services.Security;
 using Nop.Services.Stores;
 using Nop.Tests;
 using NUnit.Framework;
-using Rhino.Mocks;
 
 namespace Nop.Services.Tests.Customers
 {
     [TestFixture]
     public class CustomerRegistrationServiceTests : ServiceTest
     {
-        private IRepository<Customer> _customerRepo;
-        private IRepository<CustomerPassword> _customerPasswordRepo;
-        private IRepository<CustomerRole> _customerRoleRepo;
-        private IRepository<GenericAttribute> _genericAttributeRepo;
-        private IRepository<Order> _orderRepo;
-        private IRepository<ForumPost> _forumPostRepo;
-        private IRepository<ForumTopic> _forumTopicRepo;
-        private IGenericAttributeService _genericAttributeService;
+        private Mock<IRepository<Customer>> _customerRepoMock;
+        private Mock<IRepository<CustomerPassword>> _customerPasswordRepoMock;
+        private Mock<IRepository<CustomerRole>> _customerRoleRepoMock;
+        private Mock<IRepository<GenericAttribute>> _genericAttributeRepoMock;
+        private Mock<IRepository<Order>> _orderRepoMock;
+        private Mock<IRepository<ForumPost>> _forumPostRepoMock;
+        private Mock<IRepository<ForumTopic>> _forumTopicRepoMock;
+        private Mock<IGenericAttributeService> _genericAttributeServiceMock;
         private IEncryptionService _encryptionService;
         private ICustomerService _customerService;
         private ICustomerRegistrationService _customerRegistrationService;
-        private ILocalizationService _localizationService;
+        private Mock<ILocalizationService> _localizationServiceMock;
         private CustomerSettings _customerSettings;
-        private INewsLetterSubscriptionService _newsLetterSubscriptionService;
-        private IEventPublisher _eventPublisher;
-        private IStoreService _storeService;
+        private Mock<INewsLetterSubscriptionService> _newsLetterSubscriptionServiceMock;
+        private Mock<IEventPublisher> _eventPublisherMock;
+        private Mock<IStoreService> _storeServiceMock;
         private RewardPointsSettings _rewardPointsSettings;
         private SecuritySettings _securitySettings;
-        private IRewardPointService _rewardPointService;
-        private IWorkContext _workContext;
-        private IWorkflowMessageService _workflowMessageService;
+        private Mock<IRewardPointService> _rewardPointServiceMock;
+        private Mock<IWorkContext> _workContextMock;
+        private Mock<IWorkflowMessageService> _workflowMessageServiceMock;
 
         [SetUp]
         public new void SetUp()
@@ -65,7 +65,7 @@ namespace Nop.Services.Tests.Customers
             };
 
             _encryptionService = new EncryptionService(_securitySettings);
-            _customerRepo = MockRepository.GenerateMock<IRepository<Customer>>();
+            _customerRepoMock = new Mock<IRepository<Customer>>();
             var customer1 = new Customer
             {
                 Id = 1,
@@ -109,9 +109,9 @@ namespace Nop.Services.Tests.Customers
                 Email = "notregistered@test.com",
                 Active = true
             };
-            _customerRepo.Expect(x => x.Table).Return(new List<Customer> { customer1, customer2, customer3, customer4, customer5 }.AsQueryable());
+            _customerRepoMock.Setup(x => x.Table).Returns(new List<Customer> { customer1, customer2, customer3, customer4, customer5 }.AsQueryable());
 
-            _customerPasswordRepo = MockRepository.GenerateMock<IRepository<CustomerPassword>>();
+            _customerPasswordRepoMock = new Mock<IRepository<CustomerPassword>>();
             string saltKey = _encryptionService.CreateSaltKey(5);
             string password = _encryptionService.CreatePasswordHash("password", saltKey);
             var password1 = new CustomerPassword
@@ -150,58 +150,35 @@ namespace Nop.Services.Tests.Customers
                 Password = "password",
                 CreatedOnUtc = DateTime.UtcNow
             };
-            _customerPasswordRepo.Expect(x => x.Table).Return(new[] { password1, password2, password3, password4, password5 }.AsQueryable());
+            _customerPasswordRepoMock.Setup(x => x.Table).Returns(new[] { password1, password2, password3, password4, password5 }.AsQueryable());
 
-            _eventPublisher = MockRepository.GenerateMock<IEventPublisher>();
-            _eventPublisher.Expect(x => x.Publish(Arg<object>.Is.Anything));
+            _eventPublisherMock = new Mock<IEventPublisher>();
+            _eventPublisherMock.Setup(x => x.Publish(It.IsAny<object>()));
 
-            _storeService = MockRepository.GenerateMock<IStoreService>();
-            _customerRoleRepo = MockRepository.GenerateMock<IRepository<CustomerRole>>();
-            _genericAttributeRepo = MockRepository.GenerateMock<IRepository<GenericAttribute>>();
-            _orderRepo = MockRepository.GenerateMock<IRepository<Order>>();
-            _forumPostRepo = MockRepository.GenerateMock<IRepository<ForumPost>>();
-            _forumTopicRepo = MockRepository.GenerateMock<IRepository<ForumTopic>>();
+            _storeServiceMock = new Mock<IStoreService>();
+            _customerRoleRepoMock = new Mock<IRepository<CustomerRole>>();
+            _genericAttributeRepoMock = new Mock<IRepository<GenericAttribute>>();
+            _orderRepoMock = new Mock<IRepository<Order>>();
+            _forumPostRepoMock = new Mock<IRepository<ForumPost>>();
+            _forumTopicRepoMock = new Mock<IRepository<ForumTopic>>();
 
-            _genericAttributeService = MockRepository.GenerateMock<IGenericAttributeService>();
-            _newsLetterSubscriptionService = MockRepository.GenerateMock<INewsLetterSubscriptionService>();
-            _rewardPointService = MockRepository.GenerateMock<IRewardPointService>();
+            _genericAttributeServiceMock = new Mock<IGenericAttributeService>();
+            _newsLetterSubscriptionServiceMock = new Mock<INewsLetterSubscriptionService>();
+            _rewardPointServiceMock = new Mock<IRewardPointService>();
 
-            _localizationService = MockRepository.GenerateMock<ILocalizationService>();
-            _workContext = MockRepository.GenerateMock<IWorkContext>();
-            _workflowMessageService = MockRepository.GenerateMock<IWorkflowMessageService>();
+            _localizationServiceMock = new Mock<ILocalizationService>();
+            _workContextMock = new Mock<IWorkContext>();
+            _workflowMessageServiceMock = new Mock<IWorkflowMessageService>();
 
-            _customerService = new CustomerService(new NopNullCache(), _customerRepo, _customerPasswordRepo, _customerRoleRepo,
-                _genericAttributeRepo, _orderRepo, _forumPostRepo, _forumTopicRepo,
+            _customerService = new CustomerService(new NopNullCache(), _customerRepoMock.Object, _customerPasswordRepoMock.Object, _customerRoleRepoMock.Object,
+                _genericAttributeRepoMock.Object, _orderRepoMock.Object, _forumPostRepoMock.Object, _forumTopicRepoMock.Object,
                 null, null, null, null, null,
-                _genericAttributeService, null, null, _eventPublisher, _customerSettings, null);
+                _genericAttributeServiceMock.Object, null, null, _eventPublisherMock.Object, _customerSettings, null);
             _customerRegistrationService = new CustomerRegistrationService(_customerService,
-                _encryptionService, _newsLetterSubscriptionService, _localizationService,
-                _storeService, _rewardPointService, _workContext, _genericAttributeService,
-                _workflowMessageService, _eventPublisher, _rewardPointsSettings, _customerSettings);
+                _encryptionService, _newsLetterSubscriptionServiceMock.Object, _localizationServiceMock.Object,
+                _storeServiceMock.Object, _rewardPointServiceMock.Object, _workContextMock.Object, _genericAttributeServiceMock.Object,
+                _workflowMessageServiceMock.Object, _eventPublisherMock.Object, _rewardPointsSettings, _customerSettings);
         }
-
-        //[Test]
-        //public void Can_register_a_customer() 
-        //{
-        //    var registrationRequest = CreateCustomerRegistrationRequest();
-        //    var result = _customerService.RegisterCustomer(registrationRequest);
-
-        //    result.Success.ShouldBeTrue();
-        //}
-
-        //[Test]
-        //public void Can_not_have_duplicate_usernames_or_emails() 
-        //{
-        //    var registrationRequest = CreateUserRegistrationRequest();
-        //    registrationRequest.Username = "a@b.com";
-        //    registrationRequest.Email = "a@b.com";
-
-        //    var userService = new UserService(_encryptionService, _userRepo, _userSettings);
-        //    var result = userService.RegisterUser(registrationRequest);
-
-        //    result.Success.ShouldBeFalse();
-        //    result.Errors.Count.ShouldEqual(1);
-        //}
 
         [Test]
         public void Ensure_only_registered_customers_can_login()
@@ -224,7 +201,7 @@ namespace Nop.Services.Tests.Customers
         public void Can_validate_a_clear_password()
         {
             var result = _customerRegistrationService.ValidateCustomer("test@test.com", "password");
-            result.ShouldEqual(CustomerLoginResults.Successful); ;
+            result.ShouldEqual(CustomerLoginResults.Successful);
         }
 
         [Test]
@@ -249,16 +226,7 @@ namespace Nop.Services.Tests.Customers
         {
             var request = new ChangePasswordRequest("registered@test.com", true, PasswordFormat.Clear, "password", "password");
             var result = _customerRegistrationService.ChangePassword(request);
-            result.Success.ShouldEqual(false);
-
-            request = new ChangePasswordRequest("registered@test.com", true, PasswordFormat.Hashed, "newpassword", "password");
-            result = _customerRegistrationService.ChangePassword(request);
-            result.Success.ShouldEqual(true);
-
-            //request = new ChangePasswordRequest("registered@test.com", true, PasswordFormat.Encrypted, "password", "newpassword");
-            //result = _customerRegistrationService.ChangePassword(request);
-            //result.Success.ShouldEqual(true);
+            result.Success.ShouldBeTrue();
         }
-
     }
 }

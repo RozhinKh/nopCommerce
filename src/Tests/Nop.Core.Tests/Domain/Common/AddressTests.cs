@@ -1,15 +1,14 @@
-﻿using System;
+using System;
 using Nop.Core.Domain.Common;
 using Nop.Core.Domain.Directory;
 using Nop.Tests;
-using NUnit.Framework;
+using Xunit;
 
 namespace Nop.Core.Tests.Domain.Common
 {
-    [TestFixture]
     public class AddressTests
     {
-        [Test]
+        [Fact]
         public void Can_clone_address()
         {
             var address = new Address

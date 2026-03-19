@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Autofac;
+using Moq;
 using Nop.Core;
 using Nop.Core.Caching;
 using Nop.Core.Domain.Catalog;
@@ -14,21 +15,19 @@ using Nop.Core.Infrastructure.DependencyManagement;
 using Nop.Services.Catalog;
 using Nop.Services.Discounts;
 using Nop.Tests;
-using NUnit.Framework;
-using Rhino.Mocks;
+using Xunit;
 
 namespace Nop.Services.Tests.Catalog
 {
-    [TestFixture]
     public class PriceCalculationServiceTests : ServiceTest
     {
-        private IWorkContext _workContext;
-        private IStoreContext _storeContext;
-        private IDiscountService _discountService;
-        private ICategoryService _categoryService;
-        private IManufacturerService _manufacturerService;
-        private IProductAttributeParser _productAttributeParser;
-        private IProductService _productService;
+        private Mock<IWorkContext> _workContextMock;
+        private Mock<IStoreContext> _storeContextMock;
+        private Mock<IDiscountService> _discountServiceMock;
+        private Mock<ICategoryService> _categoryServiceMock;
+        private Mock<IManufacturerService> _manufacturerServiceMock;
+        private Mock<IProductAttributeParser> _productAttributeParserMock;
+        private Mock<IProductService> _productServiceMock;
         private IPriceCalculationService _priceCalcService;
         private ShoppingCartSettings _shoppingCartSettings;
         private CatalogSettings _catalogSettings;
@@ -36,54 +35,52 @@ namespace Nop.Services.Tests.Catalog
 
         private Store _store;
 
-        [SetUp]
-        public new void SetUp()
+        public PriceCalculationServiceTests()
         {
-            _workContext = MockRepository.GenerateMock<IWorkContext>();
-            _workContext.Expect(w => w.WorkingCurrency).Return(new Currency { RoundingType = RoundingType.Rounding001 });
+            _workContextMock = new Mock<IWorkContext>();
+            _workContextMock.Setup(w => w.WorkingCurrency).Returns(new Currency { RoundingType = RoundingType.Rounding001 });
 
             _store = new Store { Id = 1 };
-            _storeContext = MockRepository.GenerateMock<IStoreContext>();
-            _storeContext.Expect(x => x.CurrentStore).Return(_store);
+            _storeContextMock = new Mock<IStoreContext>();
+            _storeContextMock.Setup(x => x.CurrentStore).Returns(_store);
 
-            _discountService = MockRepository.GenerateMock<IDiscountService>();
-            _categoryService = MockRepository.GenerateMock<ICategoryService>();
-            _manufacturerService = MockRepository.GenerateMock<IManufacturerService>();
-            _productService = MockRepository.GenerateMock<IProductService>();
+            _discountServiceMock = new Mock<IDiscountService>();
+            _categoryServiceMock = new Mock<ICategoryService>();
+            _manufacturerServiceMock = new Mock<IManufacturerService>();
+            _productServiceMock = new Mock<IProductService>();
 
-            _productAttributeParser = MockRepository.GenerateMock<IProductAttributeParser>();
+            _productAttributeParserMock = new Mock<IProductAttributeParser>();
 
             _shoppingCartSettings = new ShoppingCartSettings();
             _catalogSettings = new CatalogSettings();
 
             _cacheManager = new NopNullCache();
 
-            _priceCalcService = new PriceCalculationService(_workContext,
-                _storeContext, 
-                _discountService,
-                _categoryService,
-                _manufacturerService,
-                _productAttributeParser,
-                _productService,
+            _priceCalcService = new PriceCalculationService(_workContextMock.Object,
+                _storeContextMock.Object, 
+                _discountServiceMock.Object,
+                _categoryServiceMock.Object,
+                _manufacturerServiceMock.Object,
+                _productAttributeParserMock.Object,
+                _productServiceMock.Object,
                 _cacheManager,
                 _shoppingCartSettings, 
                 _catalogSettings);
 
-            var nopEngine = MockRepository.GenerateMock<NopEngine>();
-            var containe = MockRepository.GenerateMock<IContainer>();
-            var containerManager = MockRepository.GenerateMock<ContainerManager>(containe);
-            nopEngine.Expect(x => x.ContainerManager).Return(containerManager);
-            containerManager.Expect(x => x.Resolve<IWorkContext>()).Return(_workContext);
-            EngineContext.Replace(nopEngine);
+            var nopEngine = new Mock<NopEngine>();
+            var containe = new Mock<IContainer>();
+            var containerManager = new Mock<ContainerManager>(containe.Object);
+            nopEngine.Setup(x => x.ContainerManager).Returns(containerManager.Object);
+            containerManager.Setup(x => x.Resolve<IWorkContext>()).Returns(_workContextMock.Object);
+            EngineContext.Replace(nopEngine.Object);
         }
 
-        [OneTimeTearDown]
-        public void TearDown()
+        ~PriceCalculationServiceTests()
         {
             EngineContext.Replace(null);
         }
 
-        [Test]
+        [Fact]
         public void Can_get_final_product_price()
         {
             var product = new Product
@@ -102,7 +99,7 @@ namespace Nop.Services.Tests.Catalog
             _priceCalcService.GetFinalPrice(product, customer, 0, false, 2).ShouldEqual(12.34M);
         }
 
-        [Test]
+        [Fact]
         public void Can_get_final_product_price_with_tier_prices()
         {
             var product = new Product
@@ -156,7 +153,7 @@ namespace Nop.Services.Tests.Catalog
             _priceCalcService.GetFinalPrice(product, customer, 0, false, 10).ShouldEqual(9);
         }
 
-        [Test]
+        [Fact]
         public void Can_get_final_product_price_with_tier_prices_by_customerRole()
         {
             var product = new Product
@@ -225,7 +222,7 @@ namespace Nop.Services.Tests.Catalog
             _priceCalcService.GetFinalPrice(product, customer, 0, false, 10).ShouldEqual(8);
         }
 
-        [Test]
+        [Fact]
         public void Can_get_final_product_price_with_additionalFee()
         {
             var product = new Product
@@ -243,7 +240,7 @@ namespace Nop.Services.Tests.Catalog
             _priceCalcService.GetFinalPrice(product, customer, 5, false, 1).ShouldEqual(17.34M);
         }
 
-        [Test]
+        [Fact]
         public void Can_get_final_product_price_with_discount()
         {
             var product = new Product
@@ -271,9 +268,9 @@ namespace Nop.Services.Tests.Catalog
             product.AppliedDiscounts.Add(discount1);
             //set HasDiscountsApplied property
             product.HasDiscountsApplied = true;
-            _discountService.Expect(ds => ds.ValidateDiscount(discount1, customer)).Return(new DiscountValidationResult() {IsValid = true});
-            _discountService.Expect(ds => ds.GetAllDiscountsForCaching(DiscountType.AssignedToCategories)).Return(new List<DiscountForCaching>());
-            _discountService.Expect(ds => ds.GetAllDiscountsForCaching(DiscountType.AssignedToManufacturers)).Return(new List<DiscountForCaching>());
+            _discountServiceMock.Setup(ds => ds.ValidateDiscount(discount1, customer)).Returns(new DiscountValidationResult() {IsValid = true});
+            _discountServiceMock.Setup(ds => ds.GetAllDiscountsForCaching(DiscountType.AssignedToCategories)).Returns(new List<DiscountForCaching>());
+            _discountServiceMock.Setup(ds => ds.GetAllDiscountsForCaching(DiscountType.AssignedToManufacturers)).Returns(new List<DiscountForCaching>());
 
             _priceCalcService.GetFinalPrice(product, customer, 0, true, 1).ShouldEqual(9.34M);
         }
@@ -302,8 +299,8 @@ namespace Nop.Services.Tests.Catalog
                 Quantity = 2,
             };
 
-            _discountService.Expect(ds => ds.GetAllDiscountsForCaching(DiscountType.AssignedToCategories)).Return(new List<DiscountForCaching>());
-            _discountService.Expect(ds => ds.GetAllDiscountsForCaching(DiscountType.AssignedToManufacturers)).Return(new List<DiscountForCaching>());
+            _discountServiceMock.Setup(ds => ds.GetAllDiscountsForCaching(DiscountType.AssignedToCategories)).Returns(new List<DiscountForCaching>());
+            _discountServiceMock.Setup(ds => ds.GetAllDiscountsForCaching(DiscountType.AssignedToManufacturers)).Returns(new List<DiscountForCaching>());
 
             _priceCalcService.GetUnitPrice(sci1).ShouldEqual(12.34);
 
@@ -333,8 +330,8 @@ namespace Nop.Services.Tests.Catalog
                 Quantity = 2,
             };
 
-            _discountService.Expect(ds => ds.GetAllDiscountsForCaching(DiscountType.AssignedToCategories)).Return(new List<DiscountForCaching>());
-            _discountService.Expect(ds => ds.GetAllDiscountsForCaching(DiscountType.AssignedToManufacturers)).Return(new List<DiscountForCaching>());
+            _discountServiceMock.Setup(ds => ds.GetAllDiscountsForCaching(DiscountType.AssignedToCategories)).Returns(new List<DiscountForCaching>());
+            _discountServiceMock.Setup(ds => ds.GetAllDiscountsForCaching(DiscountType.AssignedToManufacturers)).Returns(new List<DiscountForCaching>());
 
             _priceCalcService.GetSubTotal(sci1).ShouldEqual(24.68);
 
@@ -400,8 +397,8 @@ namespace Nop.Services.Tests.Catalog
                 Quantity = quantity
             };
 
-            _discountService.Expect(ds => ds.GetAllDiscountsForCaching(DiscountType.AssignedToCategories)).Return(new List<DiscountForCaching>());
-            _discountService.Expect(ds => ds.GetAllDiscountsForCaching(DiscountType.AssignedToManufacturers)).Return(new List<DiscountForCaching>());
+            _discountServiceMock.Setup(ds => ds.GetAllDiscountsForCaching(DiscountType.AssignedToCategories)).Returns(new List<DiscountForCaching>());
+            _discountServiceMock.Setup(ds => ds.GetAllDiscountsForCaching(DiscountType.AssignedToManufacturers)).Returns(new List<DiscountForCaching>());
 
             return shoppingCartItem;
         }

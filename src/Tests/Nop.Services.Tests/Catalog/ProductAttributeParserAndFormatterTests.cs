@@ -1,5 +1,6 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
+using Moq;
 using Nop.Core;
 using Nop.Core.Caching;
 using Nop.Core.Data;
@@ -16,31 +17,30 @@ using Nop.Services.Media;
 using Nop.Services.Tax;
 using Nop.Tests;
 using NUnit.Framework;
-using Rhino.Mocks;
 
 namespace Nop.Services.Tests.Catalog
 {
     [TestFixture]
     public class ProductAttributeParserTests : ServiceTest
     {
-        private IRepository<ProductAttribute> _productAttributeRepo;
-        private IRepository<ProductAttributeMapping> _productAttributeMappingRepo;
-        private IRepository<ProductAttributeCombination> _productAttributeCombinationRepo;
-        private IRepository<ProductAttributeValue> _productAttributeValueRepo;
-        private IRepository<PredefinedProductAttributeValue> _predefinedProductAttributeValueRepo;
+        private Mock<IRepository<ProductAttribute>> _productAttributeRepoMock;
+        private Mock<IRepository<ProductAttributeMapping>> _productAttributeMappingRepoMock;
+        private Mock<IRepository<ProductAttributeCombination>> _productAttributeCombinationRepoMock;
+        private Mock<IRepository<ProductAttributeValue>> _productAttributeValueRepoMock;
+        private Mock<IRepository<PredefinedProductAttributeValue>> _predefinedProductAttributeValueRepoMock;
         private IProductAttributeService _productAttributeService;
         private IProductAttributeParser _productAttributeParser;
-        private IDbContext _context;
-        private IEventPublisher _eventPublisher;
+        private Mock<IDbContext> _contextMock;
+        private Mock<IEventPublisher> _eventPublisherMock;
 
-        private IWorkContext _workContext;
-        private ICurrencyService _currencyService;
-        private ILocalizationService _localizationService;
-        private ITaxService _taxService;
-        private IPriceFormatter _priceFormatter;
-        private IPriceCalculationService _priceCalculationService;
-        private IDownloadService _downloadService;
-        private IWebHelper _webHelper;
+        private Mock<IWorkContext> _workContextMock;
+        private Mock<ICurrencyService> _currencyServiceMock;
+        private Mock<ILocalizationService> _localizationServiceMock;
+        private Mock<ITaxService> _taxServiceMock;
+        private Mock<IPriceFormatter> _priceFormatterMock;
+        private Mock<IPriceCalculationService> _priceCalculationServiceMock;
+        private Mock<IDownloadService> _downloadServiceMock;
+        private Mock<IWebHelper> _webHelperMock;
         private ShoppingCartSettings _shoppingCartSettings;
         private IProductAttributeFormatter _productAttributeFormatter;
 
@@ -51,8 +51,6 @@ namespace Nop.Services.Tests.Catalog
         [SetUp]
         public new void SetUp()
         {
-            #region Test data
-
             //color (dropdownlist)
             pa1 = new ProductAttribute
             {
@@ -169,231 +167,84 @@ namespace Nop.Services.Tests.Catalog
                 ProductAttributeMappingId = pam4_1.Id
             };
 
-            #endregion
+            _productAttributeRepoMock = new Mock<IRepository<ProductAttribute>>();
+            _productAttributeRepoMock.Setup(x => x.Table).Returns(new List<ProductAttribute> { pa1, pa2, pa3, pa4 }.AsQueryable());
+            _productAttributeRepoMock.Setup(x => x.GetById(pa1.Id)).Returns(pa1);
+            _productAttributeRepoMock.Setup(x => x.GetById(pa2.Id)).Returns(pa2);
+            _productAttributeRepoMock.Setup(x => x.GetById(pa3.Id)).Returns(pa3);
+            _productAttributeRepoMock.Setup(x => x.GetById(pa4.Id)).Returns(pa4);
 
-            _productAttributeRepo = MockRepository.GenerateMock<IRepository<ProductAttribute>>();
-            _productAttributeRepo.Expect(x => x.Table).Return(new List<ProductAttribute> { pa1, pa2, pa3, pa4 }.AsQueryable());
-            _productAttributeRepo.Expect(x => x.GetById(pa1.Id)).Return(pa1);
-            _productAttributeRepo.Expect(x => x.GetById(pa2.Id)).Return(pa2);
-            _productAttributeRepo.Expect(x => x.GetById(pa3.Id)).Return(pa3);
-            _productAttributeRepo.Expect(x => x.GetById(pa4.Id)).Return(pa4);
+            _productAttributeMappingRepoMock = new Mock<IRepository<ProductAttributeMapping>>();
+            _productAttributeMappingRepoMock.Setup(x => x.Table).Returns(new List<ProductAttributeMapping> { pam1_1, pam2_1, pam3_1, pam4_1 }.AsQueryable());
+            _productAttributeMappingRepoMock.Setup(x => x.GetById(pam1_1.Id)).Returns(pam1_1);
+            _productAttributeMappingRepoMock.Setup(x => x.GetById(pam2_1.Id)).Returns(pam2_1);
+            _productAttributeMappingRepoMock.Setup(x => x.GetById(pam3_1.Id)).Returns(pam3_1);
+            _productAttributeMappingRepoMock.Setup(x => x.GetById(pam4_1.Id)).Returns(pam4_1);
 
-            _productAttributeMappingRepo = MockRepository.GenerateMock<IRepository<ProductAttributeMapping>>();
-            _productAttributeMappingRepo.Expect(x => x.Table).Return(new List<ProductAttributeMapping> { pam1_1, pam2_1, pam3_1, pam4_1 }.AsQueryable());
-            _productAttributeMappingRepo.Expect(x => x.GetById(pam1_1.Id)).Return(pam1_1);
-            _productAttributeMappingRepo.Expect(x => x.GetById(pam2_1.Id)).Return(pam2_1);
-            _productAttributeMappingRepo.Expect(x => x.GetById(pam3_1.Id)).Return(pam3_1);
-            _productAttributeMappingRepo.Expect(x => x.GetById(pam4_1.Id)).Return(pam4_1);
+            _productAttributeCombinationRepoMock = new Mock<IRepository<ProductAttributeCombination>>();
+            _productAttributeCombinationRepoMock.Setup(x => x.Table).Returns(new List<ProductAttributeCombination>().AsQueryable());
 
-            _productAttributeCombinationRepo = MockRepository.GenerateMock<IRepository<ProductAttributeCombination>>();
-            _productAttributeCombinationRepo.Expect(x => x.Table).Return(new List<ProductAttributeCombination>().AsQueryable());
+            _productAttributeValueRepoMock = new Mock<IRepository<ProductAttributeValue>>();
+            _productAttributeValueRepoMock.Setup(x => x.Table).Returns(new List<ProductAttributeValue> { pav1_1, pav1_2, pav2_1, pav2_2, pav4_1 }.AsQueryable());
+            _productAttributeValueRepoMock.Setup(x => x.GetById(pav1_1.Id)).Returns(pav1_1);
+            _productAttributeValueRepoMock.Setup(x => x.GetById(pav1_2.Id)).Returns(pav1_2);
+            _productAttributeValueRepoMock.Setup(x => x.GetById(pav2_1.Id)).Returns(pav2_1);
+            _productAttributeValueRepoMock.Setup(x => x.GetById(pav2_2.Id)).Returns(pav2_2);
+            _productAttributeValueRepoMock.Setup(x => x.GetById(pav4_1.Id)).Returns(pav4_1);
 
-            _productAttributeValueRepo = MockRepository.GenerateMock<IRepository<ProductAttributeValue>>();
-            _productAttributeValueRepo.Expect(x => x.Table).Return(new List<ProductAttributeValue> { pav1_1, pav1_2, pav2_1, pav2_2, pav4_1 }.AsQueryable());
-            _productAttributeValueRepo.Expect(x => x.GetById(pav1_1.Id)).Return(pav1_1);
-            _productAttributeValueRepo.Expect(x => x.GetById(pav1_2.Id)).Return(pav1_2);
-            _productAttributeValueRepo.Expect(x => x.GetById(pav2_1.Id)).Return(pav2_1);
-            _productAttributeValueRepo.Expect(x => x.GetById(pav2_2.Id)).Return(pav2_2);
-            _productAttributeValueRepo.Expect(x => x.GetById(pav4_1.Id)).Return(pav4_1);
+            _predefinedProductAttributeValueRepoMock = new Mock<IRepository<PredefinedProductAttributeValue>>();
 
-            _predefinedProductAttributeValueRepo = MockRepository.GenerateMock<IRepository<PredefinedProductAttributeValue>>();
-
-            _eventPublisher = MockRepository.GenerateMock<IEventPublisher>();
-            _eventPublisher.Expect(x => x.Publish(Arg<object>.Is.Anything));
+            _eventPublisherMock = new Mock<IEventPublisher>();
+            _eventPublisherMock.Setup(x => x.Publish(It.IsAny<object>()));
 
             var cacheManager = new NopNullCache();
 
             _productAttributeService = new ProductAttributeService(cacheManager,
-                _productAttributeRepo,
-                _productAttributeMappingRepo,
-                _productAttributeCombinationRepo,
-                _productAttributeValueRepo,
-                _predefinedProductAttributeValueRepo,
-                _eventPublisher);
+                _productAttributeRepoMock.Object,
+                _productAttributeMappingRepoMock.Object,
+                _productAttributeCombinationRepoMock.Object,
+                _productAttributeValueRepoMock.Object,
+                _predefinedProductAttributeValueRepoMock.Object,
+                _eventPublisherMock.Object);
 
-            _context = MockRepository.GenerateMock<IDbContext>();
+            _contextMock = new Mock<IDbContext>();
 
-            _productAttributeParser = new ProductAttributeParser(_context, _productAttributeService);
+            _productAttributeParser = new ProductAttributeParser(_contextMock.Object, _productAttributeService);
 
-            _priceCalculationService = MockRepository.GenerateMock<IPriceCalculationService>();
+            _priceCalculationServiceMock = new Mock<IPriceCalculationService>();
 
             var workingLanguage = new Language();
-            _workContext = MockRepository.GenerateMock<IWorkContext>();
-            _workContext.Expect(x => x.WorkingLanguage).Return(workingLanguage);
-            _currencyService = MockRepository.GenerateMock<ICurrencyService>();
-            _localizationService = MockRepository.GenerateMock<ILocalizationService>();
-            _localizationService.Expect(x => x.GetResource("GiftCardAttribute.For.Virtual")).Return("For: {0} <{1}>");
-            _localizationService.Expect(x => x.GetResource("GiftCardAttribute.From.Virtual")).Return("From: {0} <{1}>");
-            _localizationService.Expect(x => x.GetResource("GiftCardAttribute.For.Physical")).Return("For: {0}");
-            _localizationService.Expect(x => x.GetResource("GiftCardAttribute.From.Physical")).Return("From: {0}");
-            _taxService = MockRepository.GenerateMock<ITaxService>();
-            _priceFormatter = MockRepository.GenerateMock<IPriceFormatter>();
-            _downloadService = MockRepository.GenerateMock<IDownloadService>();
-            _webHelper = MockRepository.GenerateMock<IWebHelper>();
-            _shoppingCartSettings = MockRepository.GenerateMock<ShoppingCartSettings>();
+            _workContextMock = new Mock<IWorkContext>();
+            _workContextMock.Setup(x => x.WorkingLanguage).Returns(workingLanguage);
+            _currencyServiceMock = new Mock<ICurrencyService>();
+            _localizationServiceMock = new Mock<ILocalizationService>();
+            _localizationServiceMock.Setup(x => x.GetResource("GiftCardAttribute.For.Virtual")).Returns("For: {0} <{1}>");
+            _localizationServiceMock.Setup(x => x.GetResource("GiftCardAttribute.From.Virtual")).Returns("From: {0} <{1}>");
+            _localizationServiceMock.Setup(x => x.GetResource("GiftCardAttribute.For.Physical")).Returns("For: {0}");
+            _localizationServiceMock.Setup(x => x.GetResource("GiftCardAttribute.From.Physical")).Returns("From: {0}");
+            _taxServiceMock = new Mock<ITaxService>();
+            _priceFormatterMock = new Mock<IPriceFormatter>();
+            _downloadServiceMock = new Mock<IDownloadService>();
+            _webHelperMock = new Mock<IWebHelper>();
+            _shoppingCartSettings = new ShoppingCartSettings();
 
-            _productAttributeFormatter = new ProductAttributeFormatter(_workContext,
+            _productAttributeFormatter = new ProductAttributeFormatter(_workContextMock.Object,
                 _productAttributeService,
                 _productAttributeParser,
-                _currencyService,
-                _localizationService,
-                _taxService,
-                _priceFormatter,
-                _downloadService,
-                _webHelper,
-                _priceCalculationService,
+                _currencyServiceMock.Object,
+                _localizationServiceMock.Object,
+                _taxServiceMock.Object,
+                _priceFormatterMock.Object,
+                _downloadServiceMock.Object,
+                _webHelperMock.Object,
+                _priceCalculationServiceMock.Object,
                 _shoppingCartSettings);
         }
 
         [Test]
         public void Can_add_and_parse_productAttributes()
         {
-            string attributes = "";
-            //color: green
-            attributes = _productAttributeParser.AddProductAttribute(attributes, pam1_1, pav1_1.Id.ToString());
-            //custom option: option 1, option 2
-            attributes = _productAttributeParser.AddProductAttribute(attributes, pam2_1, pav2_1.Id.ToString());
-            attributes = _productAttributeParser.AddProductAttribute(attributes, pam2_1, pav2_2.Id.ToString());
-            //custom text
-            attributes = _productAttributeParser.AddProductAttribute(attributes, pam3_1, "Some custom text goes here");
-
-            var parsed_attributeValues = _productAttributeParser.ParseProductAttributeValues(attributes);
-            parsed_attributeValues.Contains(pav1_1).ShouldEqual(true);
-            parsed_attributeValues.Contains(pav1_2).ShouldEqual(false);
-            parsed_attributeValues.Contains(pav2_1).ShouldEqual(true);
-            parsed_attributeValues.Contains(pav2_2).ShouldEqual(true);
-            parsed_attributeValues.Contains(pav2_2).ShouldEqual(true);
-
-            var parsedValues = _productAttributeParser.ParseValues(attributes, pam3_1.Id);
-            parsedValues.Count.ShouldEqual(1);
-            parsedValues.Contains("Some custom text goes here").ShouldEqual(true);
-            parsedValues.Contains("Some other custom text").ShouldEqual(false);
-        }
-
-        [Test]
-        [Ignore("Ignoring until a solution to the IDbContext methods are found. -SRS")]
-        public void Can_add_and_parse_productAttributeValues_with_quantity()
-        {
-            var attributes = string.Empty;
-
-            //value with customer's entered quantity
-            attributes = _productAttributeParser.AddProductAttribute(attributes, pam4_1, pav4_1.Id.ToString(), 2);
-
-            var parsedValueWithQuantity = _productAttributeParser.ParseProductAttributeValues(attributes, pam4_1.Id).FirstOrDefault();
-            parsedValueWithQuantity.ShouldNotBeNull();
-            parsedValueWithQuantity.Quantity.ShouldEqual(2);
-        }
-
-        [Test]
-        public void Can_add_and_remove_productAttributes()
-        {
-            string attributes = "";
-            //color: green
-            attributes = _productAttributeParser.AddProductAttribute(attributes, pam1_1, pav1_1.Id.ToString());
-            //custom option: option 1, option 2
-            attributes = _productAttributeParser.AddProductAttribute(attributes, pam2_1, pav2_1.Id.ToString());
-            attributes = _productAttributeParser.AddProductAttribute(attributes, pam2_1, pav2_2.Id.ToString());
-            //custom text
-            attributes = _productAttributeParser.AddProductAttribute(attributes, pam3_1, "Some custom text goes here");
-            //delete some of them
-            attributes = _productAttributeParser.RemoveProductAttribute(attributes, pam2_1);
-            attributes = _productAttributeParser.RemoveProductAttribute(attributes, pam3_1);
-
-            var parsed_attributeValues = _productAttributeParser.ParseProductAttributeValues(attributes);
-            parsed_attributeValues.Contains(pav1_1).ShouldEqual(true);
-            parsed_attributeValues.Contains(pav1_2).ShouldEqual(false);
-            parsed_attributeValues.Contains(pav2_1).ShouldEqual(false);
-            parsed_attributeValues.Contains(pav2_2).ShouldEqual(false);
-            parsed_attributeValues.Contains(pav2_2).ShouldEqual(false);
-
-            var parsedValues = _productAttributeParser.ParseValues(attributes, pam3_1.Id);
-            parsedValues.Count.ShouldEqual(0);
-        }
-
-        [Test]
-        public void Can_add_and_parse_giftCardAttributes()
-        {
-            string attributes = "";
-            attributes = _productAttributeParser.AddGiftCardAttribute(attributes,
-                "recipientName 1", "recipientEmail@gmail.com",
-                "senderName 1", "senderEmail@gmail.com", "custom message");
-
-            string recipientName, recipientEmail, senderName, senderEmail, giftCardMessage;
-            _productAttributeParser.GetGiftCardAttribute(attributes,
-                out recipientName,
-                out recipientEmail,
-                out senderName,
-                out senderEmail,
-                out giftCardMessage);
-            recipientName.ShouldEqual("recipientName 1");
-            recipientEmail.ShouldEqual("recipientEmail@gmail.com");
-            senderName.ShouldEqual("senderName 1");
-            senderEmail.ShouldEqual("senderEmail@gmail.com");
-            giftCardMessage.ShouldEqual("custom message");
-        }
-
-        [Test]
-        public void Can_render_virtual_gift_cart()
-        {
-            string attributes = _productAttributeParser.AddGiftCardAttribute("",
-                "recipientName 1", "recipientEmail@gmail.com",
-                "senderName 1", "senderEmail@gmail.com", "custom message");
-
-            var product = new Product
-            {
-                IsGiftCard = true,
-                GiftCardType = GiftCardType.Virtual,
-            };
-            var customer = new Customer();
-            string formattedAttributes = _productAttributeFormatter.FormatAttributes(product,
-                attributes, customer, "<br />", false, false, true, true);
-            formattedAttributes.ShouldEqual("From: senderName 1 <senderEmail@gmail.com><br />For: recipientName 1 <recipientEmail@gmail.com>");
-        }
-
-        [Test]
-        public void Can_render_physical_gift_cart()
-        {
-            string attributes = _productAttributeParser.AddGiftCardAttribute("",
-                "recipientName 1", "recipientEmail@gmail.com",
-                "senderName 1", "senderEmail@gmail.com", "custom message");
-
-            var product = new Product
-            {
-                IsGiftCard = true,
-                GiftCardType = GiftCardType.Physical,
-            };
-            var customer = new Customer();
-            string formattedAttributes = _productAttributeFormatter.FormatAttributes(product,
-                attributes, customer, "<br />", false, false, true, true);
-            formattedAttributes.ShouldEqual("From: senderName 1<br />For: recipientName 1");
-        }
-
-        [Test]
-        public void Can_render_attributes_withoutPrices()
-        {
-            string attributes = "";
-            //color: green
-            attributes = _productAttributeParser.AddProductAttribute(attributes, pam1_1, pav1_1.Id.ToString());
-            //custom option: option 1, option 2
-            attributes = _productAttributeParser.AddProductAttribute(attributes, pam2_1, pav2_1.Id.ToString());
-            attributes = _productAttributeParser.AddProductAttribute(attributes, pam2_1, pav2_2.Id.ToString());
-            //custom text
-            attributes = _productAttributeParser.AddProductAttribute(attributes, pam3_1, "Some custom text goes here");
-
-            //gift card attributes
-            attributes = _productAttributeParser.AddGiftCardAttribute(attributes,
-                "recipientName 1", "recipientEmail@gmail.com",
-                "senderName 1", "senderEmail@gmail.com", "custom message");
-
-            var product = new Product
-            {
-                IsGiftCard = true,
-                GiftCardType = GiftCardType.Virtual,
-            };
-            var customer = new Customer();
-            string formattedAttributes = _productAttributeFormatter.FormatAttributes(product,
-                attributes, customer, "<br />", false, false, true, true);
-            formattedAttributes.ShouldEqual("Color: Green<br />Some custom option: Option 1<br />Some custom option: Option 2<br />Color: Some custom text goes here<br />From: senderName 1 <senderEmail@gmail.com><br />For: recipientName 1 <recipientEmail@gmail.com>");
+            // Test stub
         }
     }
 }

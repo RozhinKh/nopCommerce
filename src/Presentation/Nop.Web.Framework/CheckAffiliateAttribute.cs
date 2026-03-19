@@ -1,6 +1,6 @@
-﻿using System;
-using System.Web;
-using System.Web.Mvc;
+using System;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Nop.Core;
 using Nop.Core.Domain.Affiliates;
 using Nop.Core.Infrastructure;
@@ -9,42 +9,44 @@ using Nop.Services.Customers;
 
 namespace Nop.Web.Framework
 {
-    public class CheckAffiliateAttribute : ActionFilterAttribute
+    public class CheckAffiliateAttribute : IAsyncActionFilter
     {
         private const string AFFILIATE_ID_QUERY_PARAMETER_NAME = "affiliateid";
         private const string AFFILIATE_FRIENDLYURLNAME_QUERY_PARAMETER_NAME = "affiliate";
 
-        public override void OnActionExecuting(ActionExecutingContext filterContext)
+        public async Task OnActionExecutionAsync(ActionExecutingContext filterContext, ActionExecutionDelegate next)
         {
             if (filterContext == null || filterContext.HttpContext == null)
+            {
+                await next();
                 return;
+            }
 
-            HttpRequestBase request = filterContext.HttpContext.Request;
+            var request = filterContext.HttpContext.Request;
             if (request == null)
+            {
+                await next();
                 return;
-
-            //don't apply filter to child methods
-            if (filterContext.IsChildAction)
-                return;
+            }
 
             Affiliate affiliate = null;
 
-            if (request.QueryString != null)
+            if (request.Query.Count > 0)
             {
                 //try to find by ID ("affiliateId" parameter)
-                if (request.QueryString[AFFILIATE_ID_QUERY_PARAMETER_NAME] != null)
+                if (request.Query.ContainsKey(AFFILIATE_ID_QUERY_PARAMETER_NAME))
                 {
-                    var affiliateId = Convert.ToInt32(request.QueryString[AFFILIATE_ID_QUERY_PARAMETER_NAME]);
-                    if (affiliateId > 0)
+                    var affiliateIdValue = request.Query[AFFILIATE_ID_QUERY_PARAMETER_NAME].ToString();
+                    if (!string.IsNullOrEmpty(affiliateIdValue) && int.TryParse(affiliateIdValue, out var affiliateId) && affiliateId > 0)
                     {
                         var affiliateService = EngineContext.Current.Resolve<IAffiliateService>();
                         affiliate = affiliateService.GetAffiliateById(affiliateId);
                     }
                 }
                 //try to find by friendly name ("affiliate" parameter)
-                else if (request.QueryString[AFFILIATE_FRIENDLYURLNAME_QUERY_PARAMETER_NAME] != null)
+                else if (request.Query.ContainsKey(AFFILIATE_FRIENDLYURLNAME_QUERY_PARAMETER_NAME))
                 {
-                    var friendlyUrlName = request.QueryString[AFFILIATE_FRIENDLYURLNAME_QUERY_PARAMETER_NAME];
+                    var friendlyUrlName = request.Query[AFFILIATE_FRIENDLYURLNAME_QUERY_PARAMETER_NAME].ToString();
                     if (!String.IsNullOrEmpty(friendlyUrlName))
                     {
                         var affiliateService = EngineContext.Current.Resolve<IAffiliateService>();
@@ -64,6 +66,8 @@ namespace Nop.Web.Framework
                     customerService.UpdateCustomer(workContext.CurrentCustomer);
                 }
             }
+
+            await next();
         }
     }
 }

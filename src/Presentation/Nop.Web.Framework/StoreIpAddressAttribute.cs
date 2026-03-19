@@ -1,5 +1,6 @@
-﻿using System;
-using System.Web.Mvc;
+using System;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Nop.Core;
 using Nop.Core.Data;
 using Nop.Core.Infrastructure;
@@ -7,23 +8,28 @@ using Nop.Services.Customers;
 
 namespace Nop.Web.Framework
 {
-    public class StoreIpAddressAttribute : ActionFilterAttribute
+    public class StoreIpAddressAttribute : IAsyncActionFilter
     {
-        public override void OnActionExecuting(ActionExecutingContext filterContext)
+        public async Task OnActionExecutionAsync(ActionExecutingContext filterContext, ActionExecutionDelegate next)
         {
             if (!DataSettingsHelper.DatabaseIsInstalled())
+            {
+                await next();
                 return;
+            }
 
             if (filterContext == null || filterContext.HttpContext == null || filterContext.HttpContext.Request == null)
+            {
+                await next();
                 return;
-
-            //don't apply filter to child methods
-            if (filterContext.IsChildAction)
-                return;
+            }
 
             //only GET requests
-            if (!String.Equals(filterContext.HttpContext.Request.HttpMethod, "GET", StringComparison.OrdinalIgnoreCase))
+            if (!String.Equals(filterContext.HttpContext.Request.Method, "GET", StringComparison.OrdinalIgnoreCase))
+            {
+                await next();
                 return;
+            }
 
             var webHelper = EngineContext.Current.Resolve<IWebHelper>();
 
@@ -40,6 +46,8 @@ namespace Nop.Web.Framework
                     customerService.UpdateCustomer(customer);
                 }
             }
+
+            await next();
         }
     }
 }

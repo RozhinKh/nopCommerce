@@ -1,12 +1,11 @@
-﻿using Nop.Tests;
-using NUnit.Framework;
+using Nop.Tests;
+using Xunit;
 
 namespace Nop.Core.Tests
 {
-    [TestFixture]
     public class CommonHelperTests
     {
-        [Test]
+        [Fact]
         public void Can_get_typed_value()
         {
             CommonHelper.To<int>("1000").ShouldBe<int>();
